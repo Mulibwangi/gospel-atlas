@@ -1561,18 +1561,23 @@ function dirColour(m){
   if(state.cbsafe)return m===3?'#009e73':m===2?'#e69f00':'#56b4e9';
   return m===3?'hsl(144,62%,56%)':m===2?'hsl(8,88%,64%)':'hsl(268,72%,70%)';
 }
-function starColour(F,i,sc){
+// A star is a star: a small intense white point, bright or faint by how near the front
+// it stands and how many links the verse has. All the colour is on the chords now.
+// Colour on both was colour twice over - the same answer said in two places, each one
+// stealing attention from the other - and a white point against a dark sky is the one
+// mark that reads at any size, so the stars can be small and the field can be dense.
+function starColour(){return '#ffffff'}
+// Which is to say: the chords carry the question. Some of the questions are about a
+// verse rather than about a link, so a chord takes the value of its outer end - the
+// verse it arrives at, going away from the centre - which is the verse it is there to
+// show you. Direction is the exception, being a property of the link itself.
+function chordColour(F,e,sc){
   const q=state.sfQuery;
-  if(q==='testament')return BOOK_OF_VERSE[F.nodes[i].v]>=NT
+  if(q==='mutual')return dirColour(e.in&&e.out?3:e.out?2:1);
+  if(q==='hops')return rampColour(1-(e.hop-1)/Math.max(1,F.depth-1),true,true);
+  if(q==='testament')return BOOK_OF_VERSE[F.nodes[e.b].v]>=NT
     ?(state.cbsafe?SKY_NT_CB:SKY_NT):(state.cbsafe?SKY_OT_CB:SKY_OT);
-  if(q==='mutual')return i===0?'#ffffff':dirColour(F.mutual[i]);
-  return rampColour(sc.max?Math.min(1,sc.val[i]/sc.max):0,true,true);
-}
-// A link's colour. Normally the ring it belongs to, fading outward; when the question
-// is which way the links run, the link's own direction instead.
-function linkHue(F,e){
-  if(state.sfQuery==='mutual')return dirColour(e.in&&e.out?3:e.out?2:1);
-  return rampColour(1-Math.min(1,(e.hop-0.5)/Math.max(1,F.depth)),true,true);
+  return rampColour(sc.max?Math.min(1,sc.val[e.b]/sc.max):0,true,true);
 }
 // Which way the links at each star ran, for the question that asks it: 1 the centre
 // side points at it, 2 it points back, 3 both. Worked out once per field.
@@ -1663,6 +1668,24 @@ function starProject(F,x,y,z){
 // data and says so by being unreachable and unlabelled; what it does is give the eye
 // something to measure the rotation against, so turning the field reads as turning
 // rather than as the links rearranging themselves.
+// One star, painted once: a hard white core with the light falling away round it.
+// Stamped at every point, scaled to the size that point should be.
+let SF_SPRITE=null;
+function starSprite(){
+  if(SF_SPRITE)return SF_SPRITE;
+  const S=96,cv=document.createElement('canvas');
+  cv.width=S;cv.height=S;
+  const g=cv.getContext('2d');
+  const rad=g.createRadialGradient(S/2,S/2,0,S/2,S/2,S/2);
+  rad.addColorStop(0,'rgba(255,255,255,1)');
+  rad.addColorStop(0.14,'rgba(255,255,255,1)');
+  rad.addColorStop(0.19,'rgba(240,246,255,0.72)');
+  rad.addColorStop(0.34,'rgba(200,220,255,0.26)');
+  rad.addColorStop(0.62,'rgba(170,200,255,0.07)');
+  rad.addColorStop(1,'rgba(150,185,255,0)');
+  g.fillStyle=rad;g.fillRect(0,0,S,S);
+  SF_SPRITE=cv;return SF_SPRITE;
+}
 let SF_DUST=null;
 function starDust(){
   if(SF_DUST)return SF_DUST;
@@ -1726,10 +1749,10 @@ function drawStarfield(c){
     const on=!near||(near.has(e.a)&&near.has(e.b));
     const fog=(p.fog+q.fog)/2;
     const fade=Math.pow(0.74,e.hop-1)*(1-0.62*fog);
-    c.globalAlpha=on?Math.max(0.1,0.66*fade):0.17;
-    c.lineWidth=Math.max(0.45,Math.min(2.8,0.5+Math.min(26,Math.max(0,e.vote))/11))
+    c.globalAlpha=on?Math.max(0.14,0.82*fade):0.17;
+    c.lineWidth=Math.max(0.6,Math.min(3.2,0.7+Math.min(26,Math.max(0,e.vote))/9.5))
       *(on?1:0.7)*(0.7+0.6*(1-fog));
-    c.strokeStyle=on?linkHue(F,e):'#4a5570';
+    c.strokeStyle=on?chordColour(F,e,sc):'#4a5570';
     c.beginPath();
     const mx=(p.sx+q.sx)/2,my=(p.sy+q.sy)/2,dx=q.sx-p.sx,dy=q.sy-p.sy;
     const bow=e.in&&e.out?0.15:0.06;
@@ -1744,22 +1767,25 @@ function drawStarfield(c){
   for(const i of byDepth){
     const nd=F.nodes[i];
     const deg=vg.deg[nd.v];
-    const base=i===0?13:Math.max(2.4,Math.min(8,2.4+Math.sqrt(deg)*0.5));
-    const r=Math.max(1,base*(nd.k/F.cam.mid));
+    // Small. A busy verse is a little larger and the hub is simply larger again; the
+    // range is narrow on purpose, so size says which is the hub rather than competing
+    // with the chords to say how much everything else matters.
+    const base=i===0?9:Math.max(1.3,Math.min(4.4,1.5+Math.sqrt(deg)*0.26));
+    const r=Math.max(0.8,base*(nd.k/F.cam.mid));
     nd.r=r;
     const on=!near||near.has(i);
-    const col=starColour(F,i,sc);
-    c.globalAlpha=(on?1:0.5)*(1-0.5*nd.fog);
-    // A little bloom on the near ones, which is what makes them read as lights rather
-    // than as dots. It costs one extra arc each and only on what is close.
-    if(nd.fog<0.5&&(i===0||r>3.2)){
-      c.globalAlpha*=(i===0?0.5:0.26)*(1-nd.fog);
-      c.beginPath();c.arc(nd.sx,nd.sy,r*(i===0?2.4:1.85),0,7);c.fillStyle=col;c.fill();
-      c.globalAlpha=(on?1:0.5)*(1-0.5*nd.fog);
+    // A point of light rather than a dot with a collar. The falloff is painted once
+    // into a small bitmap and then stamped at each star, which is one drawImage per
+    // star: a canvas shadow would give the same halo and cost four hundred blurs a
+    // frame, which is the difference between a field that turns and one that stutters.
+    const lit=(on?1:0.45)*(1-0.45*nd.fog);
+    const sp=starSprite(),sz=r*6;
+    c.globalAlpha=Math.min(1,lit*1.1);
+    c.drawImage(sp,nd.sx-sz/2,nd.sy-sz/2,sz,sz);
+    if(i===pick&&i!==0){
+      c.globalAlpha=0.95;c.lineWidth=1.4;c.strokeStyle='#ffffff';
+      c.beginPath();c.arc(nd.sx,nd.sy,r+4.5,0,7);c.stroke();
     }
-    c.beginPath();c.arc(nd.sx,nd.sy,r,0,7);
-    c.fillStyle=col;c.fill();
-    if(i===0||i===pick){c.lineWidth=1.8;c.strokeStyle='#ffffff';c.globalAlpha=0.9;c.stroke()}
   }
   // What hovering reveals: where this star would take you next. Its strongest links
   // that are not already in the field are drawn as short spokes with the verse named,
@@ -1911,14 +1937,16 @@ function starCaption(){
   if(F.dropped)s+=fmt(F.dropped)+' further link'+(F.dropped===1?' was':'s were')
     +' left out to keep the field readable — the strongest are kept, by vote. ';
   s+='Depth is real: a star nearer the front is drawn larger and brighter. ';
+  // Every star is a white point; the chords carry the answer. A chord takes the value
+  // of the verse at its outer end, which is the verse it is there to show you.
   s+={
-    hops:'Colour is how many links from the centre a verse is.',
-    shared:'Colour is how much of its own informative vocabulary a verse holds in common with the centre, by Strong number. Shared wording, not shared meaning.',
-    breadth:'Colour is how many different books point at the verse — not how many links it has, but how widely it is held.',
-    busy:'Colour is how many links touch the verse in the whole Bible, not only the ones drawn here.',
-    testament:'Colour is which testament the verse stands in.',
-    distance:'Colour is how far across the canon the verse sits from the centre.',
-    mutual:'Colour is which way the links ran: pointed at, pointing back, or both.'
+    hops:'The chords are coloured by which ring they belong to — the first links out from the centre, then the next.',
+    shared:'The chords are coloured by how much of its own informative vocabulary the verse at the far end holds in common with the centre, by Strong number. Shared wording, not shared meaning.',
+    breadth:'The chords are coloured by how many different books point at the verse they arrive at — not how many links it has, but how widely it is held.',
+    busy:'The chords are coloured by how many links touch the verse they arrive at, counted over the whole Bible rather than only here.',
+    testament:'The chords are coloured by which testament the verse they arrive at stands in.',
+    distance:'The chords are coloured by how far across the canon the verse they arrive at sits from the centre.',
+    mutual:'The chords are coloured by which way they ran: away from the centre, back toward it, or both.'
   }[state.sfQuery]||'';
   return s;
 }
@@ -1937,8 +1965,9 @@ function starLegend(){
   }
   if(q==='hops'){
     const F=SF;const d=F?F.depth:2;
-    add('the centre',rampColour(1,true,true));
-    for(let h=1;h<=d;h++)add(h+(h===1?' link out':' links out'),rampColour(1-h/d,true,true));
+    for(let h=1;h<=d;h++)
+      add(h===1?'from the centre':h+(h===2?'nd':h===3?'rd':'th')+' ring out',
+          rampColour(1-(h-1)/Math.max(1,d-1),true,true));
     return;
   }
   const ramp=document.createElement('div');ramp.className='ramp';

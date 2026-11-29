@@ -182,8 +182,15 @@ off a picture you already have your bearings in:
   The links are coloured by their own direction too, not just the stars.
 - *Which testament* — and *How far across the canon* the verse sits from the centre.
 
-A star's size is how many links the verse has in the whole Bible, so a hub still
-looks like a hub out at the rim. A line's weight is how many votes the link has.
+Every star is a small intense white point — the colour is all on the chords
+running between them, because the same answer said in two places has each half
+stealing attention from the other, and a white point against a dark sky reads at
+any size. A star is a little larger where the verse has more links, and the hub
+is simply larger again. A chord's weight is how many votes the link has.
+
+A chord takes the value of the verse at its outer end, the one it arrives at
+going away from the centre, since that is the verse it is there to show you.
+Direction is the exception, being a property of the link rather than the verse.
 
 "Order" lays the books out either as they are bound or in the order their events are
 usually dated — Job beside Genesis, the prophets among the kings, Paul's letters by

@@ -105,7 +105,10 @@ if you ask. It is a field in three dimensions on a night sky — stars nearer th
 front are larger and brighter, so depth is something you can read. The stars
 repel each other and the links pull them together, so the arrangement is found
 rather than imposed. Drag the sky to turn it; take hold of a star and pull, and
-everything tied to it follows.
+everything tied to it follows. Each verse is a small intense white point and all
+the colour is on the chords between them — rainbow by default, because hue
+separates three or four rings at a glance where a ramp climbing in lightness
+cannot.
 
 Point at a star and the panel gives the verse in full while the drawing fans out
 its strongest links that are not in the field yet, each one named: where you
