@@ -80,8 +80,9 @@ story and verse, so a copied link reopens at the same passage.
 ## Cross-Reference Lab
 
 A second page, `docs/cross-references.html`, draws the cross-references
-themselves three ways — an arc diagram, a circle with the chords bundled by
-book, and a matrix — switching between them without losing your place.
+themselves four ways — an arc diagram, a circle with the chords bundled by
+book, a starfield around a single verse, and a cell for every verse in the
+Bible — switching between them without losing your place.
 
 ![The cross-references drawn as a bundled circle](docs/images/crossrefs.png)
 
@@ -97,6 +98,27 @@ reading the Atlas gives for the Gospels.
 
 ![Revelation turned to twelve o'clock](docs/images/crossrefs-book.png)
 
+**Starfield.** The other three views draw the whole collection at once. This one
+draws the shape around a single verse: the verse in the middle, what it points
+at and what points at it in a ring, what those reach in a second ring, a third
+if you ask. The stars repel each other and the links pull them together, so the
+arrangement is found rather than imposed — take hold of a star and pull, and
+everything tied to it follows.
+
+Isaiah 53:5 is where it opens, and its first ring is the New Testament reading
+of it: Romans 5:6 through 5:10, I Peter 2:24 and 2:25, I Peter 3:18, Matthew
+20:28, II Corinthians 5:21. One hundred and eight links touch that verse and
+twenty-two different books point at it.
+
+![The starfield around Isaiah 53:5](docs/images/starfield.png)
+
+A busy verse has far more links than a field can hold, so each star keeps only
+its strongest — by the vote count at OpenBible — and the caption says how many
+were left out. Seven questions recolour the same arrangement without moving it:
+how far from the centre, how much wording is shared with it, how widely each
+verse is held, how busy it is, which links come back, which testament, and how
+far across the canon each star sits.
+
 **Trace a thread.** Pick a thread and the field recedes to a wash while the
 links that carry it are drawn in scarlet over the top. A link joins a thread
 when the ASV text at **both** of its ends contains one of the thread's words —
@@ -107,12 +129,12 @@ The scarlet thread — blood, lamb, sacrifice, atonement, redeem, ransom,
 offering, slain — runs through 6,525 of the 344,798 links, touching 485
 chapters. Its heaviest chapters come out as Leviticus 4, Exodus 29, Hebrews 9,
 Leviticus 7 and 16, Hebrews 10: the sacrificial system and the letter that
-reads it. In the matrix the shape is unmistakable — a scarlet block over the
-Torah, a scatter through the Prophets, and a bright band at the bottom left
-where Revelation reaches back to Genesis and Exodus. The reading is old; what
-is new is that you can watch the links either support it or fail to.
+reads it. On the circle the shape is unmistakable — the scarlet pulls into the
+Torah and into Hebrews, scatters through the Prophets, and reaches from
+Revelation back to Genesis and Exodus. The reading is old; what is new is that
+you can watch the links either support it or fail to.
 
-![The scarlet thread through the matrix](docs/images/thread.png)
+![The scarlet thread through the bundled circle](docs/images/thread.png)
 
 **Follow a chain.** The same menu offers a second kind of thread: a named list
 of passages in canonical order rather than a word search. "Scarlet thread — the
@@ -125,10 +147,8 @@ it backwards. Fifteen stations, numbered around the rim, drawn in order.
 
 What the data decides is not the chain but each step of it. A step is drawn
 solid where the dataset has a direct cross-reference between those two chapters
-and dashed where it does not, and the page says how many. In the matrix each
-step becomes a single cell — filled or outlined — so the whole chain is a
-handful of marks you can check one at a time. Open any station to read the
-verse.
+and dashed where it does not, and the page says how many. Open any station to
+read the verse.
 
 ![The scarlet thread as a chain of passages](docs/images/chain.png)
 
@@ -201,9 +221,8 @@ passages that belong to the concept; both are readings and neither can be
 computed. The data answers one question only — how many of those later passages
 carry a cross-reference back — and reports where the weight of the set actually
 falls. The origin sits at twelve o'clock with a spoke to every other passage:
-solid where it is pointed back to, dashed where it is not. In the matrix the
-origin's row is the claim and its column is what it points at, so the
-asymmetry is visible: being cited is not the same as citing.
+solid where it is pointed back to, dashed where it is not: the asymmetry is the
+point, because being cited is not the same as citing.
 
 Four sets ship with the page, and they come out very differently:
 
@@ -252,12 +271,14 @@ exchange — he was made sin** follows, from the fiery serpent on the standard
 through Hezekiah breaking it in pieces to "him who knew no sin he made to be
 sin on our behalf".
 
-![The origin's row: hollow boxes across the whole canon](docs/images/first-mention-matrix.png)
+![Which links come back: the starfield around Isaiah 53:5](docs/images/starfield-mutual.png)
 
-The matrix is the only one of the three that keeps direction, so the asymmetry
-of the links is visible: who points at whom, rather than merely what is
-connected. Search a book or a chapter (`Isaiah 53`, `Ps 22`, `Jn 3`, and the
-usual abbreviations) to jump to it, or narrow the drawing to one book or to a
+The starfield asks the same question one verse at a time. Put a verse at the
+centre and "Which links come back" colours every star by which way its link
+ran — pointed at, pointing back, or both ways — so who points at whom is
+visible rather than merely what is connected. Search a book or a chapter
+(`Isaiah 53`, `Ps 22`, `Jn 3`, and the usual abbreviations) to jump to it, or
+narrow the drawing to one book or to a
 section — the Law, History, Wisdom and Poetry, the Major or Minor Prophets, the
 Gospels, Paul's Letters, the General Letters, either Testament — and see only
 what crosses into it, out of it, or both. That filter is what makes the density

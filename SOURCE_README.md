@@ -28,7 +28,8 @@ Node, so no zip command is needed.
 ## Cross-Reference Lab
 
 docs/cross-references.html is a second page: the cross-references drawn as an
-arc diagram, a circle and a matrix, with search and a single-book filter. Build
+arc diagram, a circle, a starfield around one verse and a cell for every verse
+in the Bible, with search and a single-book filter. Build
 it with:
 
     node tools/pack-crossrefs.mjs --full source-data/cross-references-2026-11-02.zip

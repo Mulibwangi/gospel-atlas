@@ -15,8 +15,8 @@ Standalone edition — 2 November 2026
 
 The same page carries a second button, "Open the Cross-Reference Lab", which
 draws every cross-reference in the Gospels four ways: as an arc, as a circle
-with the chords bundled by book, as a matrix that keeps the direction of
-each link, and as "Canon" — a cell for every verse in the Bible. Search a book or a chapter to jump to it, or choose a whole book to
+with the chords bundled by book, as a starfield around a single verse, and as
+"Canon" — a cell for every verse in the Bible. Search a book or a chapter to jump to it, or choose a whole book to
 see only what touches it: the ring turns that book to the top and widens it,
 and the panel lists the other books it links to. Choose one of those links and
 the passages open underneath, verse by verse, with the ASV text on both sides.
@@ -137,11 +137,39 @@ readable inside it.
 
 A link can carry a whole question: "#view=canon&query=rare" opens the canon strip
 on rare vocabulary, "#view=canon&query=reach&verse=Isa.53.5" opens it on the
-reach of Isaiah 53:5, and "#view=matrix" opens the matrix. Whatever is held
-travels between the four drawings — the circle and the matrix hold a chapter and
-the strip holds a verse, so a chapter arrives at its first verse and a verse
-leaves as its chapter — and a book focused in the other views is ringed on the
-strip.
+reach of Isaiah 53:5, and "#view=star" opens the starfield. Links written
+before the starfield existed, which said "#view=matrix", open it too. Whatever
+is held travels between the four drawings — the arc and the circle hold a
+chapter while the strip and the starfield hold a verse, so a chapter arrives at
+its first verse and a verse leaves as its chapter — and a book focused in the
+other views is ringed on the strip.
+
+**Starfield** puts one verse in the middle and draws what it reaches around it:
+the verses it points at and the verses that point at it in a first ring, what
+those reach in a second, a third if you ask for one. The stars push each other
+apart and the links pull them together, so the arrangement is found rather than
+given; take hold of any star and pull, and everything tied to it follows. Drag
+the empty sky to move the whole field. Searching a book moves the centre there,
+and the panel can put whatever you are holding at the centre instead.
+
+Four dials shape it. **Follow** chooses whether to go out along the links, back
+along them, or both. **Reach** is how many links out to go. **Branches** is how
+many links each star keeps — a busy verse has far more than a field can hold, so
+the strongest are kept, by the community's vote at OpenBible, and the caption
+says how many were left out. **Question** is what the colour means, and changing
+it leaves the arrangement exactly where it stands, so you read a second answer
+off a picture you already have your bearings in:
+
+- *How far from the centre* — the rings, strongest at the middle and fading out.
+- *How much wording is shared* — the same cosine over Strong numbers the canon
+  strip uses, measured against the centre. Shared wording, not shared meaning.
+- *How widely each is held* — how many different books point at the verse.
+- *How busy each verse is* — its link count in the whole Bible, not only here.
+- *Which links come back* — pointed at, pointing back, or both ways.
+- *Which testament* — and *How far across the canon* the verse sits from the centre.
+
+A star's size is how many links the verse has in the whole Bible, so a hub still
+looks like a hub out at the rim. A line's weight is how many votes the link has.
 
 "Order" lays the books out either as they are bound or in the order their events are
 usually dated — Job beside Genesis, the prophets among the kings, Paul's letters by
@@ -250,8 +278,8 @@ claimed origin and the later passages belonging to the concept, both of which
 are readings, and tests the one part that is data: whether those later passages
 carry a cross-reference back to the origin. The origin is turned to twelve
 o'clock with a spoke to every other passage, solid where it is pointed back to
-and dashed where it is not; in the matrix the origin's row is the claim and its
-column is what it points at, so one-way traffic is visible. Four sets are
+and dashed where it is not. In the starfield the same asymmetry is the
+"Which links come back" question, read one verse at a time. Four sets are
 supplied — marriage, where all four later passages point back because the New
 Testament quotes Genesis 2:24 outright; the serpent; blood, the example usually
 given for the rule, where only two of nine point back; and the widow and the
@@ -268,8 +296,7 @@ whether each step is attested. A step is drawn solid where the dataset has a
 direct cross-reference between those two chapters and dashed where it does not,
 and the page reports the count. They differ: every one of the suffering
 servant's fifteen steps is attested, while nine of the scarlet thread's
-fourteen are. In the matrix each step is one cell, filled or outlined. Open a
-station to read its verse.
+fourteen are. Open a station to read its verse.
 
 "Colour-blind palette" switches the five colours to the Okabe-Ito set, so no
 distinction depends on telling red from green. The Mt / Mk / Lk / Jn badges

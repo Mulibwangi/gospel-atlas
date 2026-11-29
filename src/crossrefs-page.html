@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="author" content="David Lee">
-<meta name="description" content="Biblical cross-references drawn four ways — arc, circle, matrix and a cell for every verse in the Bible. Developer: DAVID LEE.">
+<meta name="description" content="Biblical cross-references drawn four ways — arc, circle, a starfield around one verse, and a cell for every verse in the Bible. Developer: DAVID LEE.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Cross-Reference Lab · Gospel Atlas</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='12' height='12' fill='%233e7598'/%3E%3Crect x='18' y='2' width='12' height='12' fill='%23b25c51'/%3E%3Crect x='2' y='18' width='12' height='12' fill='%234e8875'/%3E%3Crect x='18' y='18' width='12' height='12' fill='%23866a9f'/%3E%3C/svg%3E">
@@ -256,7 +256,7 @@ footer p{margin:0 0 7px}
    stops talking first. */
 .bar.shut .opt{display:none}
 .bar.shut #optQuery,.bar.shut #optSubject,.bar.shut #optHeld,.bar.shut #optScale,
-.bar.shut #optPixels{display:flex}
+.bar.shut #optPixels,.bar.shut #optSfQuery{display:flex}
 .dials-toggle{display:inline-block;text-decoration:none;padding:6px 14px;
   border:1px solid var(--line);border-radius:14px;background:var(--field);color:var(--muted)}
 .dials-toggle:hover{color:var(--ink);border-color:var(--faint)}
@@ -349,8 +349,6 @@ const verseShort=v=>{const c=CHAPTER_OF_VERSE[v];
   return shortName(BOOKS[bookOfChapter[c]].name)+' '+chapterNumber[c]+':'+(v-CHAPTER_START[c]+1)};
 const verseRange=(v,span)=>span?verseLabel(v)+'\u2013'+(v+span-CHAPTER_START[CHAPTER_OF_VERSE[v+span]]+1):verseLabel(v);
 const maxVerses=Math.max.apply(null,CHAPTERS);
-let sources=[...new Set(LINKS.map(l=>l[0]))].sort((a,b)=>a-b);
-let sourceSlot=new Map(sources.map((c,i)=>[c,i]));
 // A second order for the ring, kept entirely separate from the data: the links, the
 // index and every chapter number stay canonical, and only where a chapter is *drawn*
 // changes. SLOT maps a chapter to its place on the page and ATSLOT maps back.
@@ -370,8 +368,6 @@ function buildOrder(){
     const b=BOOKS[bi];
     for(let c=0;c<b.chapters;c++){SLOT[b.first+c]=slot;ATSLOT[slot]=b.first+c;slot++}
   }
-  sources=[...new Set(LINKS.map(l=>l[0]))].sort((x,y)=>SLOT[x]-SLOT[y]);
-  sourceSlot=new Map(sources.map((c,i)=>[c,i]));
 }
 const booksInOrder=()=>BOOKS.map((b,bi)=>({b,bi})).sort((x,y)=>SLOT[x.b.first]-SLOT[y.b.first]);
 const fmt=n=>n.toLocaleString('en-GB');
@@ -644,7 +640,7 @@ root.innerHTML=`
       <p class="eyebrow">GOSPEL ATLAS · CROSS-REFERENCE LAB</p>
       <p class="suite"><a href="${suiteLinks().atlas}">Gospel Atlas</a><a href="${suiteLinks().types}">Shadow and Substance</a></p>
       <h1>Where Scripture <em>points</em>.</h1>
-      <p class="lede">${COMPLETE?'Every cross-reference in the collection':'Every cross-reference that starts in Matthew, Mark, Luke or John'}, drawn four ways from the same data. Narrow it to one book, or to a section \u2014 the Law, the Prophets, Paul\u2019s Letters \u2014 and read what crosses into it. Or open <b>Canon</b>, where every verse in the Bible is one cell and the question is what to colour them by.</p>
+      <p class="lede">${COMPLETE?'Every cross-reference in the collection':'Every cross-reference that starts in Matthew, Mark, Luke or John'}, drawn four ways from the same data. Narrow it to one book, or to a section \u2014 the Law, the Prophets, Paul\u2019s Letters \u2014 and read what crosses into it. Put one verse at the centre of a <b>Starfield</b> and pull on what it reaches. Or open <b>Canon</b>, where every verse in the Bible is one cell and the question is what to colour them by.</p>
     </div>
     <div class="counts">
       <div><strong>${fmt(LINKS.reduce((n,l)=>n+l[2],0))}</strong><span>VERSE LINKS</span></div>
@@ -681,7 +677,7 @@ root.innerHTML=`
     <div class="views" role="group" aria-label="Visualisation form">
       <button data-view="arc" aria-pressed="false">Arc</button>
       <button data-view="circle" aria-pressed="true">Circle</button>
-      <button data-view="matrix" aria-pressed="false">Matrix</button>
+      <button data-view="star" aria-pressed="false">Starfield</button>
       <button data-view="strip" aria-pressed="false">Canon</button>
     </div>
     <div class="search">
@@ -699,6 +695,38 @@ root.innerHTML=`
         <option value="distance">By distance</option>
         <option value="testament">By target testament</option>
         ${COMPLETE?'':'<option value="gospel">By Gospel</option>'}
+      </select>
+    </div>
+    <div class="opt" id="optSfQuery" hidden>Question
+      <select id="sfQuery" aria-label="What the colour of a star means">
+        <option value="hops">How far from the centre</option>
+        <option value="shared">How much wording is shared</option>
+        <option value="breadth">How widely each is held</option>
+        <option value="busy">How busy each verse is</option>
+        <option value="mutual">Which links come back</option>
+        <option value="testament">Which testament</option>
+        <option value="distance">How far across the canon</option>
+      </select>
+    </div>
+    <div class="opt" id="optSfDir" hidden>Follow
+      <select id="sfDir" aria-label="Which direction of link to follow">
+        <option value="both">Both ways</option>
+        <option value="out">What it points at</option>
+        <option value="in">What points at it</option>
+      </select>
+    </div>
+    <div class="opt" id="optSfDepth" hidden>Reach
+      <select id="sfDepth" aria-label="How many links out to go">
+        <option value="1">One link out</option>
+        <option value="2">Two links out</option>
+        <option value="3">Three links out</option>
+      </select>
+    </div>
+    <div class="opt" id="optSfBranch" hidden>Branches
+      <select id="sfBranch" aria-label="How many links to keep at each star">
+        <option value="6">Few</option>
+        <option value="10">Some</option>
+        <option value="16">Many</option>
       </select>
     </div>
     <div class="opt" id="optPixels" hidden>Pixels
@@ -830,7 +858,7 @@ root.innerHTML=`
   </section>
   <footer>
     <p><strong>The Hebrew and Greek.</strong> Word search covers every Hebrew and Greek word of the Bible &mdash; ${fmt(DATA.words.keys.length)} words across ${fmt(DATA.words.occurrences)} occurrences &mdash; from <a href="https://github.com/STEPBible/STEPBible-Data" target="_blank" rel="noreferrer">STEPBible&rsquo;s Translators Amalgamated texts</a>, the work of Tyndale House, Cambridge, under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>; the Hebrew is the Westminster Leningrad Codex. An English word shown beside a Hebrew or Greek one is a lexicon&rsquo;s gloss, not a translation of the sentence it sits in. Psalm superscriptions carry Hebrew that this English text prints unnumbered above the psalm; they are searchable and named rather than numbered. Eight verses hold no tagged word because the English and the Greek divide verses differently there, not because text is missing.</p>
-    <p><strong>What this is.</strong> ${DATA.sourceNote} Links are aggregated to directed chapter pairs${COMPLETE?'':', which is why the matrix is a band rather than a square and why the circle’s chords all leave from four sectors'}.</p>
+    <p><strong>What this is.</strong> ${DATA.sourceNote} Links are aggregated to directed chapter pairs${COMPLETE?'':', which is why the circle’s chords all leave from four sectors'}.</p>
     <p><strong>Data.</strong> Cross-references from <a href="https://www.openbible.info/labs/cross-references/" target="_blank" rel="noreferrer">OpenBible.info</a>, CC BY, snapshot ${DATA.snapshot||''}${DATA.sourceSha256?', sha256 '+DATA.sourceSha256.slice(0,12):''}, derived chiefly from the Treasury of Scripture Knowledge. The votes are a live tally, so they shift between downloads, and a negative total means a link the community voted down; those sort last and are never removed. Chapter and verse counts from the ASV 1901.${DATA.dropped?' '+DATA.dropped+' link'+(DATA.dropped===1?'':'s')+' could not be placed, because '+(DATA.unmapped||[]).slice(0,2).join(' and ')+' '+((DATA.unmapped||[]).length>1?'are verses':'is a verse')+' the ASV does not have; ranges reaching past the ASV\u2019s last verse in a chapter stop there rather than collapsing.':''} The votes order the links; they are not similarity scores, and a missing link does not establish that a passage stands alone.</p>
     <p><strong>Form.</strong> The arc diagram follows the one Chris Harrison and Christoph Römhild made in 2007. This is drawn independently, from different data, and uses none of their artwork. Developer: DAVID LEE. <span class="build">Build ${DATA.built||''}</span> \u2014 if that looks older than you expect, reload the page with Shift held down.</p>
   </footer>`;
@@ -854,7 +882,8 @@ const SECTIONS=[
   return a&&z?{name,from:a.first,to:z.first+z.chapters-1,alias}:null;
 }).filter(Boolean);
 const state={view:'circle',colour:'distance',cbsafe:false,palette:'ramp',held:'all',flow:true,thread:null,chain:null,min:COMPLETE?2:1,hover:null,locked:null,focus:null,dir:'both',order:'canonical',
-  query:'gravity',qVerse:null,qBook:null,qDir:'out',qLemma:'',qKey:null,hoverVerse:null,lockedVerse:null,px:'fit'};
+  query:'gravity',qVerse:null,qBook:null,qDir:'out',qLemma:'',qKey:null,hoverVerse:null,lockedVerse:null,px:'fit',
+  star:null,sfQuery:'hops',sfDepth:2,sfBranch:10,sfDir:'both'};
 
 // ---- the canon strip ----------------------------------------------------
 // One cell per verse, all 31,102 of them, in reading order. Every query below is the
@@ -1153,7 +1182,7 @@ const isDark=()=>document.documentElement.dataset.theme==='dark'||(matchMedia('(
 function gospelColour(ci){const code=BOOKS[bookOfChapter[ci]].code;return state.cbsafe?(CB[code]||'#888'):(css(GOSPEL[code]||'--muted')||'#888')}
 // One scale for all four drawings.
 //
-// The arc, the circle and the matrix used to run a 272-degree sweep of hue at a fixed
+// The arc, the circle and the grid used to run a 272-degree sweep of hue at a fixed
 // lightness - purple, blue, green, orange, red - for a quantity that is purely more or
 // less. Hue has no order: nobody can say whether green is above or below orange without
 // looking it up, the whole thing collapses to one grey in print, and a red-green
@@ -1226,15 +1255,548 @@ let STRIP_MAXPITCH=11;   // the largest cell the last layout found this screen c
 function sizes(){
   const rect=canvas.parentElement.getBoundingClientRect();
   W=Math.max(300,Math.round(rect.width));
+  const full=document.body.classList.contains('full');
   H=state.view==='arc'?Math.round(Math.min(560,Math.max(300,W*0.42)))
-   :state.view==='strip'?(document.body.classList.contains('full')
+   // Full screen is for the two views that are worth filling a window with: the canon
+   // grid, and the starfield, which gets room to spread rather than a longer page.
+   :full&&(state.view==='strip'||state.view==='star')
       ?Math.max(320,Math.round((window.innerHeight||700)-108))
-      :Math.round(Math.min(900,Math.max(380,W*0.68))))
+   :state.view==='strip'?Math.round(Math.min(900,Math.max(380,W*0.68)))
    :Math.round(Math.min(840,Math.max(360,W*0.86)));
   dpr=Math.min(2,window.devicePixelRatio||1);
   canvas.style.height=H+'px';
   canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
 }
+// ------------------------------------------------------------------ the starfield
+//
+// The matrix drew all 191,620 chapter pairs at once, and answered one question well:
+// which chapter points at which, direction kept. But it was a picture of the whole,
+// and the whole is what the arc, the circle and the canon strip already draw three
+// ways between them. What none of them shows is the shape around a single verse -
+// what it reaches, what that reaches, and whether any of it comes back.
+//
+// So: one verse at the centre, what it points at in a ring around it, what those
+// point at beyond that. The stars push each other apart and the links pull them
+// together, so the field finds its own arrangement rather than being given one, and
+// any star can be taken hold of and pulled to see what follows it. No new data: the
+// same cross-references, asked about one place instead of all of them at once.
+
+// Direction is thrown away in verseGraph(), which files both ends of every link so a
+// walk can cross it either way. The field needs it back - pointing at a verse and
+// being pointed at by it are different relations, and half of what the field shows is
+// which of the two a line is. So a second index, built the same way and only when the
+// view is first opened.
+let VDIR=null;
+function verseDirected(){
+  if(VDIR)return VDIR;
+  const outDeg=new Int32Array(VCOUNT),inDeg=new Int32Array(VCOUNT);
+  for(let i=0;i<COUNT;i++){
+    const f=VL_FROM[i];if(f<0||f>=VCOUNT)continue;
+    const a=VL_TO[i];if(a<0||a>=VCOUNT)continue;
+    const b=Math.min(VCOUNT-1,a+VL_SPAN[i]);
+    outDeg[f]+=b-a+1;
+    for(let v=a;v<=b;v++)inDeg[v]++;
+  }
+  const outOff=new Int32Array(VCOUNT+1),inOff=new Int32Array(VCOUNT+1);
+  for(let v=0;v<VCOUNT;v++){outOff[v+1]=outOff[v]+outDeg[v];inOff[v+1]=inOff[v]+inDeg[v]}
+  const oc=outOff.slice(0,VCOUNT),ic=inOff.slice(0,VCOUNT);
+  const outNbr=new Int32Array(outOff[VCOUNT]),outVote=new Int32Array(outOff[VCOUNT]);
+  const inNbr=new Int32Array(inOff[VCOUNT]),inVote=new Int32Array(inOff[VCOUNT]);
+  for(let i=0;i<COUNT;i++){
+    const f=VL_FROM[i];if(f<0||f>=VCOUNT)continue;
+    const a=VL_TO[i];if(a<0||a>=VCOUNT)continue;
+    const b=Math.min(VCOUNT-1,a+VL_SPAN[i]),vt=VL_VOTES[i];
+    for(let v=a;v<=b;v++){
+      outNbr[oc[f]]=v;outVote[oc[f]++]=vt;
+      inNbr[ic[v]]=f;inVote[ic[v]++]=vt;
+    }
+  }
+  VDIR={outOff,outNbr,outVote,inOff,inNbr,inVote};
+  return VDIR;
+}
+
+// Which stars appear at all. Everything a busy verse touches would be a thicket -
+// Psalm 119:105 alone would fill the window twice over - so each star keeps only its
+// strongest links, strongest by the community's own vote count at OpenBible, and the
+// field thins as it goes outward: the centre sends out as many as the Branches dial
+// says, each of those half as many, the rim fewer still. What was left out is counted
+// and said in the caption, rather than left to be assumed absent.
+const SF_MAX=420;          // stars, not links: the window is the limit here, not the data
+function buildField(centre,depth,branch,dirMode){
+  const d=verseDirected();
+  const idx=new Map(),nodes=[],edges=[],seen=new Map();
+  const add=(v,hop)=>{
+    if(idx.has(v))return idx.get(v);
+    const n=nodes.length;idx.set(v,n);
+    nodes.push({v:v,hop:hop,x:0,y:0,vx:0,vy:0,r:3,held:false});
+    return n;
+  };
+  add(centre,0);
+  let frontier=[centre],dropped=0,full=false;
+  for(let hop=1;hop<=depth&&!full;hop++){
+    const want=Math.max(2,Math.round(branch/Math.pow(2,hop-1)));
+    const next=[];
+    for(const u of frontier){
+      // One entry per neighbour, however many links reach it, carrying the best vote
+      // and which way round the link ran. A verse quoted twice is one star.
+      const cand=new Map();
+      const note=(w,vt,out)=>{
+        if(w===u||w<0||w>=VCOUNT)return;
+        const e=cand.get(w);
+        if(e){e.vote=Math.max(e.vote,vt);if(out)e.out=true;else e.in=true}
+        else cand.set(w,{w:w,vote:vt,out:!!out,in:!out});
+      };
+      if(dirMode!=='in')for(let p=d.outOff[u];p<d.outOff[u+1];p++)note(d.outNbr[p],d.outVote[p],true);
+      if(dirMode!=='out')for(let p=d.inOff[u];p<d.inOff[u+1];p++)note(d.inNbr[p],d.inVote[p],false);
+      const list=[...cand.values()].sort((a,b)=>b.vote-a.vote);
+      let took=0;
+      for(const c of list){
+        if(took>=want){dropped++;continue}
+        const pair=u<c.w?u+':'+c.w:c.w+':'+u;
+        const had=idx.has(c.w);
+        if(!had&&nodes.length>=SF_MAX){dropped++;full=true;continue}
+        const n=add(c.w,hop);
+        if(!seen.has(pair)){
+          seen.set(pair,1);
+          edges.push({a:idx.get(u),b:n,vote:c.vote,out:c.out,in:c.in,hop:hop});
+        }
+        took++;
+        if(!had)next.push(c.w);
+      }
+    }
+    frontier=next;
+  }
+  return {centre:centre,nodes:nodes,edges:edges,idx:idx,dropped:dropped,depth:depth,branch:branch,dir:dirMode};
+}
+
+// The arrangement. Stars push each other apart, links pull their two ends together,
+// and each ring is drawn toward its own distance from the centre, so how many links
+// away a verse is can be read off the picture before any colour is applied. The
+// centre is pinned: it is the question being asked, and a question that wanders is
+// hard to read. Everything else is free, and a star that is being dragged is pinned
+// under the pointer for as long as it is held.
+const SF_RING=[0,1,1.85,2.5,3.05];
+function fieldSeed(F){
+  const cx=0,cy=0;
+  const byHop=new Map();
+  for(const nd of F.nodes){const a=byHop.get(nd.hop)||[];a.push(nd);byHop.set(nd.hop,a)}
+  for(const [hop,list] of byHop){
+    const R=(SF_RING[Math.min(hop,4)]||3.4)*90;
+    list.forEach((nd,i)=>{
+      // Spread evenly round the ring with a half-step turn per ring, so the rings do
+      // not line up into spokes before the forces have had a chance to work.
+      const a=(i+0.5*hop)/Math.max(1,list.length)*Math.PI*2;
+      nd.x=cx+Math.cos(a)*R;nd.y=cy+Math.sin(a)*R;nd.vx=0;nd.vy=0;
+    });
+  }
+  F.nodes[0].x=cx;F.nodes[0].y=cy;
+  F.alpha=1;
+}
+function fieldStep(F){
+  const nodes=F.nodes,n=nodes.length,a=F.alpha;
+  if(a<=0.001)return false;
+  // Repulsion, every star against every other. Four hundred stars is eighty thousand
+  // pairs a frame, which is small enough to do plainly and keep the code readable.
+  for(let i=0;i<n;i++){
+    const p=nodes[i];
+    for(let j=i+1;j<n;j++){
+      const q=nodes[j];
+      let dx=p.x-q.x,dy=p.y-q.y,d2=dx*dx+dy*dy;
+      if(d2<0.01){dx=(Math.random()-0.5);dy=(Math.random()-0.5);d2=dx*dx+dy*dy}
+      if(d2>90000)continue;                     // far enough apart to ignore
+      const f=2600/d2,d=Math.sqrt(d2),ux=dx/d,uy=dy/d;
+      p.vx+=ux*f;p.vy+=uy*f;q.vx-=ux*f;q.vy-=uy*f;
+    }
+  }
+  // Springs. A well-voted link is a shorter, stiffer one, so the ties the community
+  // was surest about hold their two verses closest together.
+  for(const e of F.edges){
+    const p=nodes[e.a],q=nodes[e.b];
+    const rest=Math.max(34,86-Math.min(30,Math.max(0,e.vote))-e.hop*8);
+    const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy)||0.01;
+    const f=(d-rest)*0.012,ux=dx/d,uy=dy/d;
+    p.vx+=ux*f;p.vy+=uy*f;q.vx-=ux*f;q.vy-=uy*f;
+  }
+  // Each ring toward its own radius, and everything gently toward the middle.
+  for(let i=1;i<n;i++){
+    const p=nodes[i];
+    const R=(SF_RING[Math.min(p.hop,4)]||3.4)*90;
+    const d=Math.hypot(p.x,p.y)||0.01;
+    const f=(R-d)*0.02;
+    p.vx+=(p.x/d)*f;p.vy+=(p.y/d)*f;
+  }
+  let moved=0;
+  for(let i=0;i<n;i++){
+    const p=nodes[i];
+    if(p.held||i===0){p.vx=0;p.vy=0;if(i===0&&!p.held){p.x=0;p.y=0}continue}
+    p.vx*=0.84;p.vy*=0.84;
+    const step=Math.min(14,Math.hypot(p.vx,p.vy)*a);
+    const h=Math.hypot(p.vx,p.vy)||1;
+    p.x+=p.vx/h*step;p.y+=p.vy/h*step;
+    moved+=step;
+  }
+  F.alpha*=0.972;
+  return moved/Math.max(1,n)>0.02||F.alpha>0.25;
+}
+
+// What the field is being asked. The arrangement never changes between these - the
+// same stars stay in the same places - so flipping from one to the next recolours a
+// picture you are already reading rather than drawing you a new one.
+const SF_Q={
+  hops:     {label:'How far from the centre',  kind:'ramp'},
+  shared:   {label:'How much wording is shared',kind:'ramp'},
+  breadth:  {label:'How widely each is held',  kind:'ramp'},
+  busy:     {label:'How busy each verse is',   kind:'ramp'},
+  testament:{label:'Which testament',          kind:'two'},
+  distance: {label:'How far across the canon', kind:'ramp'},
+  mutual:   {label:'Which links come back',    kind:'three'}
+};
+// One pass over the stars for whichever question is being asked. Three hundred verses
+// rather than thirty-one thousand, so the measures the canon strip computes for the
+// whole Bible are cheap enough here to recompute on every change.
+function starScalar(F){
+  const n=F.nodes.length,val=new Float32Array(n);
+  const q=state.sfQuery;
+  if(q==='hops'){
+    for(let i=0;i<n;i++)val[i]=1-F.nodes[i].hop/Math.max(1,F.depth);
+    return {val:val,max:1};
+  }
+  if(q==='busy'){
+    const g=verseGraph();let m=1;
+    for(let i=0;i<n;i++){val[i]=g.deg[F.nodes[i].v];if(val[i]>m)m=val[i]}
+    return {val:val,max:m,raw:true};
+  }
+  if(q==='breadth'){
+    const bd=breadth();let m=1;
+    for(let i=0;i<n;i++){val[i]=bd[F.nodes[i].v];if(val[i]>m)m=val[i]}
+    return {val:val,max:m,raw:true};
+  }
+  if(q==='distance'){
+    for(let i=0;i<n;i++)val[i]=Math.abs(F.nodes[i].v-F.centre)/Math.max(1,VCOUNT-1);
+    return {val:val,max:1};
+  }
+  if(q==='shared'){
+    // The same cosine the canon strip uses, over the stars only: the share of each
+    // verse's own informative vocabulary that it holds in common with the centre.
+    const w=wordIndex(),a=F.centre;
+    if(w.norm[a]){
+      const done=new Set(),acc=new Map();
+      for(let p=w.off[a];p<w.off[a+1];p++){
+        const k=w.at[p];
+        if(w.freq[k]>COMMON||done.has(k))continue;
+        done.add(k);
+        const sq=w.weight[k]*w.weight[k];
+        for(const v of w.lists[k])if(v!==a&&F.idx.has(v))acc.set(v,(acc.get(v)||0)+sq);
+      }
+      for(let i=0;i<n;i++){
+        const v=F.nodes[i].v,s=acc.get(v);
+        val[i]=s?s/(w.norm[a]*(w.norm[v]||1)):0;
+      }
+      val[0]=1;
+    }
+    let m=0.0001;for(let i=1;i<n;i++)if(val[i]>m)m=val[i];
+    return {val:val,max:Math.max(m,0.02),pct:true};
+  }
+  return {val:val,max:1};
+}
+// How a star is filled. The ordered ramp and the rainbow both run from the centre
+// outward for the questions that are a matter of more and less; the two questions that
+// are a matter of which kind - testament, and whether a link is returned - are given
+// flat distinct colours instead, because a ramp would imply an order they do not have.
+function starColour(F,i,sc){
+  const q=state.sfQuery;
+  if(q==='testament')return testamentColour(CHAPTER_OF_VERSE[F.nodes[i].v]);
+  if(q==='mutual'){
+    if(i===0)return css('--ink');
+    const m=F.mutual[i];
+    return m===3?(state.cbsafe?'#009e73':css('--scarlet'))
+      :m===2?(state.cbsafe?'#e69f00':css('--gold'))
+      :(state.cbsafe?'#0072b2':css('--luke'));
+  }
+  return rampColour(sc.max?Math.min(1,sc.val[i]/sc.max):0,true);
+}
+// Which way the links at each star ran, for the question that asks it: 1 the centre
+// side points at it, 2 it points back, 3 both. Worked out once per field.
+function starMutual(F){
+  const m=new Uint8Array(F.nodes.length);
+  for(const e of F.edges){
+    if(e.out)m[e.b]|=1;      // the centre side points at it
+    if(e.in)m[e.b]|=2;       // it points back toward the centre side
+  }
+  return m;
+}
+
+// The field as it stands: rebuilt only when the question of which stars belong in it
+// changes, so changing what the colour means, or dragging, leaves the arrangement
+// exactly where it was.
+let SF=null,SF_RAF=0,SF_DRAG=null,SF_PAN=null,SF_DEFAULT=null;
+function starDefault(){
+  if(SF_DEFAULT!==null)return SF_DEFAULT;
+  const b=BOOKS.find(x=>x.code==='Isa');
+  SF_DEFAULT=b?CHAPTER_START[b.first+52]+4:0;    // Isaiah 53:5, which has somewhere to go
+  return SF_DEFAULT;
+}
+function starCentre(){
+  if(state.star===null||state.star===undefined)state.star=starDefault();
+  return state.star;
+}
+function starField(){
+  const c=starCentre(),d=+state.sfDepth,b=+state.sfBranch;
+  if(SF&&SF.centre===c&&SF.depth===d&&SF.branch===b&&SF.dir===state.sfDir)return SF;
+  SF=buildField(c,d,b,state.sfDir);
+  SF.mutual=starMutual(SF);
+  SF.scale=1;SF.ox=0;SF.oy=0;
+  fieldSeed(SF);
+  // A few dozen steps before the first frame, so the field opens as an arrangement
+  // rather than as a starburst that then collapses while you watch.
+  for(let k=0;k<70;k++)fieldStep(SF);
+  return SF;
+}
+// Everything is laid out around nothing in particular and then fitted to the window,
+// so a field of four stars and a field of four hundred both fill it.
+function starFit(F){
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  for(const nd of F.nodes){
+    if(nd.x<x0)x0=nd.x;if(nd.x>x1)x1=nd.x;
+    if(nd.y<y0)y0=nd.y;if(nd.y>y1)y1=nd.y;
+  }
+  const pad=46,bw=Math.max(1,x1-x0),bh=Math.max(1,y1-y0);
+  const want=Math.max(0.18,Math.min(1.7,Math.min((W-pad*2)/bw,(H-pad*2)/bh)));
+  if(!F.fitted){F.scale=want;F.fitted=true}
+  else F.scale+=(want-F.scale)*0.12;
+  F.fx=W/2-((x0+x1)/2)*F.scale;
+  F.fy=H/2-((y0+y1)/2)*F.scale;
+}
+const starX=(F,nd)=>nd.x*F.scale+F.fx+F.ox;
+const starY=(F,nd)=>nd.y*F.scale+F.fy+F.oy;
+
+function drawStarfield(c){
+  const F=starField(),sc=starScalar(F),dark=isDark();
+  starFit(F);
+  const held=state.lockedVerse!=null&&F.idx.has(state.lockedVerse)?F.idx.get(state.lockedVerse):-1;
+  const hov=state.hoverVerse!=null&&F.idx.has(state.hoverVerse)?F.idx.get(state.hoverVerse):-1;
+  const pick=held>=0?held:hov;
+  // Which stars are on the picked star's own links, so holding one can quiet the rest.
+  let near=null;
+  if(pick>=0){
+    near=new Set([pick]);
+    for(const e of F.edges){if(e.a===pick)near.add(e.b);if(e.b===pick)near.add(e.a)}
+  }
+  c.save();
+  c.lineCap='round';
+  // The links first, under everything. A well-voted link is drawn heavier: the line
+  // weight is the community's confidence in the tie, nothing more.
+  for(const e of F.edges){
+    const p=F.nodes[e.a],q=F.nodes[e.b];
+    const on=!near||(near.has(e.a)&&near.has(e.b));
+    // Links fade outward with the stars they join, so the first ring is read first.
+    const fade=Math.pow(0.72,e.hop-1);
+    c.globalAlpha=(on?(dark?0.52:0.44):(dark?0.1:0.08))*(on?fade:1);
+    c.lineWidth=Math.max(0.5,Math.min(2.6,0.5+Math.min(26,Math.max(0,e.vote))/11))*(on?1:0.7);
+    c.strokeStyle=on?rampColour(1-Math.min(1,(e.hop-0.5)/Math.max(1,F.depth)),true):css('--faint');
+    c.beginPath();
+    const x1=starX(F,p),y1=starY(F,p),x2=starX(F,q),y2=starY(F,q);
+    // A shallow bow rather than a straight line, so two stars joined both ways and two
+    // joined once do not draw the same single stroke.
+    const mx=(x1+x2)/2,my=(y1+y2)/2,dx=x2-x1,dy=y2-y1;
+    const k=e.in&&e.out?0.16:0.07;
+    c.moveTo(x1,y1);c.quadraticCurveTo(mx-dy*k,my+dx*k,x2,y2);
+    c.stroke();
+  }
+  // Then the stars. Size is how many links the verse has in the whole Bible, not how
+  // many are drawn here, so a hub still looks like a hub out at the rim.
+  const g=verseGraph();
+  c.globalAlpha=1;
+  for(let i=0;i<F.nodes.length;i++){
+    const nd=F.nodes[i];
+    const x=starX(F,nd),y=starY(F,nd);
+    const deg=g.deg[nd.v];
+    const r=i===0?8.5:Math.max(2.6,Math.min(8,2.4+Math.sqrt(deg)*0.5));
+    nd.r=r;nd.sx=x;nd.sy=y;
+    const on=!near||near.has(i);
+    c.globalAlpha=on?1:0.22;
+    c.beginPath();c.arc(x,y,r,0,7);
+    c.fillStyle=starColour(F,i,sc);c.fill();
+    if(i===0||i===pick){
+      c.lineWidth=2;c.strokeStyle=css('--ink');c.stroke();
+    }else if(r>4){
+      c.lineWidth=0.8;c.strokeStyle=dark?'rgba(0,0,0,.45)':'rgba(255,255,255,.65)';c.stroke();
+    }
+  }
+  // Names, for the ones a name helps: the centre, whatever is being pointed at, and
+  // the first ring when the first ring is small enough to read.
+  c.globalAlpha=1;c.textAlign='center';c.textBaseline='bottom';
+  const labelled=new Set([0]);
+  if(pick>=0)labelled.add(pick);
+  if(F.nodes.length<=46)for(let i=0;i<F.nodes.length;i++)if(F.nodes[i].hop===1)labelled.add(i);
+  for(const i of labelled){
+    const nd=F.nodes[i];
+    const t=verseLabel(nd.v);
+    c.font=(i===0?'700 12px ':'600 10.5px ')+css('--sans');
+    const w=c.measureText(t).width;
+    c.globalAlpha=dark?0.82:0.88;
+    c.fillStyle=css('--panel');
+    c.fillRect(nd.sx-w/2-4,nd.sy-nd.r-15,w+8,14);
+    c.globalAlpha=1;c.fillStyle=css('--ink');
+    c.fillText(t,nd.sx,nd.sy-nd.r-3);
+  }
+  c.restore();
+}
+// The nearest star to the pointer, within reach of it. Reach grows with the star, so a
+// big one is easy to hit and a small one still has a usable target around it.
+function starAt(px,py){
+  const F=SF;if(!F)return null;
+  let best=null,bd=1e9;
+  for(let i=0;i<F.nodes.length;i++){
+    const nd=F.nodes[i];
+    if(nd.sx===undefined)continue;
+    const d=Math.hypot(px-nd.sx,py-nd.sy);
+    if(d<Math.max(11,nd.r+7)&&d<bd){bd=d;best=i}
+  }
+  return best;
+}
+// The field only animates while it is still moving. Once it has settled the loop stops
+// by itself, and a drag or a rebuild starts it again - so an idle tab is idle.
+function starTick(){
+  SF_RAF=0;
+  if(state.view!=='star')return;
+  const moving=SF?fieldStep(SF):false;
+  paint();
+  if(moving||SF_DRAG!==null)SF_RAF=requestAnimationFrame(starTick);
+}
+function starWake(){
+  if(SF)SF.alpha=Math.max(SF.alpha,0.55);
+  if(!SF_RAF&&state.view==='star')SF_RAF=requestAnimationFrame(starTick);
+}
+function setStar(v){
+  state.star=v;state.lockedVerse=v;state.locked=CHAPTER_OF_VERSE[v];
+  SF=null;renderBase();caption();describe();
+}
+
+function starCaption(){
+  const F=starField();
+  const q=SF_Q[state.sfQuery]||SF_Q.hops;
+  const dirWord=state.sfDir==='out'?'what it points at'
+    :state.sfDir==='in'?'what points at it':'what it points at and what points at it';
+  let s=verseLabel(F.centre)+' at the centre, then '+dirWord+', '
+    +(F.depth===1?'one link out':F.depth+' links out')+'. '
+    +fmt(F.nodes.length-1)+' verse'+(F.nodes.length===2?'':'s')+' drawn, '
+    +fmt(F.edges.length)+' link'+(F.edges.length===1?'':'s')+' between them. ';
+  if(F.dropped)s+=fmt(F.dropped)+' further link'+(F.dropped===1?' was':'s were')
+    +' left out to keep the field readable — the strongest are kept, by vote. ';
+  s+={
+    hops:'Colour is how many links from the centre a verse is.',
+    shared:'Colour is how much of its own informative vocabulary a verse holds in common with the centre, by Strong number. Shared wording, not shared meaning.',
+    breadth:'Colour is how many different books point at the verse — not how many links it has, but how widely it is held.',
+    busy:'Colour is how many links touch the verse in the whole Bible, not only the ones drawn here.',
+    testament:'Colour is which testament the verse stands in.',
+    distance:'Colour is how far across the canon the verse sits from the centre.',
+    mutual:'Colour is which way the links ran: pointed at, pointing back, or both.'
+  }[state.sfQuery]||'';
+  return s;
+}
+function starLegend(){
+  const el=document.getElementById('legend');el.innerHTML='';
+  const add=(t,c)=>{const sp=document.createElement('span');sp.innerHTML='<i style="background:'+c+'"></i>'+t;el.appendChild(sp)};
+  const q=state.sfQuery;
+  if(q==='testament'){
+    add('Old Testament',testamentColour(0));add('New Testament',testamentColour(BOOKS[NT].first));return;
+  }
+  if(q==='mutual'){
+    add('pointed at from the centre side',state.cbsafe?'#0072b2':css('--luke'));
+    add('points back',state.cbsafe?'#e69f00':css('--gold'));
+    add('both ways',state.cbsafe?'#009e73':css('--scarlet'));return;
+  }
+  if(q==='hops'){
+    const F=SF;const d=F?F.depth:2;
+    add('the centre',rampColour(1,true));
+    for(let h=1;h<=d;h++)add(h+(h===1?' link out':' links out'),rampColour(1-h/d,true));
+    return;
+  }
+  const ramp=document.createElement('div');ramp.className='ramp';
+  ramp.style.background='linear-gradient(90deg,'+[0,.25,.5,.75,1].map(t=>rampColour(t,true)).join(',')+')';
+  const a=document.createElement('span'),b=document.createElement('span');
+  a.textContent=q==='shared'?'nothing in common':q==='distance'?'alongside it':'least';
+  b.textContent=q==='shared'?'most in common':q==='distance'?'across the Bible':'most';
+  el.append(a,ramp,b);
+}
+// The panel beside the field. The centre and its text stay put; under them is whatever
+// star is being pointed at, and then the field's own stars ranked by whatever the
+// question is - so the panel is a reading of the same answer the colour is giving.
+function describeStar(eyebrow,title,sub,list){
+  const F=starField(),sc=starScalar(F),g=verseGraph();
+  const picked=state.lockedVerse!=null&&F.idx.has(state.lockedVerse)?state.lockedVerse
+    :(state.hoverVerse!=null&&F.idx.has(state.hoverVerse)?state.hoverVerse:F.centre);
+  const i=F.idx.get(picked);
+  eyebrow.textContent=(picked===F.centre?'THE CENTRE · ':'')
+    +shortName(BOOKS[BOOK_OF_VERSE[picked]].name).toUpperCase();
+  title.textContent=verseLabel(picked);
+  const deg=g.deg[picked];
+  const reading=(()=>{
+    switch(state.sfQuery){
+      case 'hops':return F.nodes[i].hop===0?'the centre of the field'
+        :F.nodes[i].hop+' link'+(F.nodes[i].hop===1?'':'s')+' from the centre';
+      case 'shared':return picked===F.centre?'the verse everything here is measured against'
+        :(sc.val[i]>0?Math.round(sc.val[i]*100)+'% of its vocabulary shared with '+verseLabel(F.centre)
+          :'no informative word in common with the centre');
+      case 'breadth':{const n=breadth()[picked];return n+' book'+(n===1?'':'s')+' point here'}
+      case 'busy':return fmt(deg)+' link'+(deg===1?'':'s')+' in all';
+      case 'testament':return BOOK_OF_VERSE[picked]>=NT?'New Testament':'Old Testament';
+      case 'distance':return picked===F.centre?'the centre'
+        :fmt(Math.abs(picked-F.centre))+' verses away in the canon';
+      case 'mutual':{const m=F.mutual[i];return picked===F.centre?'the centre'
+        :m===3?'points back as well as being pointed at':m===2?'points toward the centre side'
+        :'pointed at from the centre side'}
+      default:return '';
+    }
+  })();
+  sub.textContent=(reading?reading+'. ':'')+(TEXT[picked]||'');
+  // Making a star the new centre is the one thing that redraws the field, so it is a
+  // button and not a click: a click selects, which is cheap and reversible.
+  if(picked!==F.centre){
+    const b=document.createElement('button');
+    b.type='button';b.className='ghost sf-centre';
+    b.textContent='Put '+verseLabel(picked)+' at the centre';
+    b.addEventListener('click',()=>setStar(picked));
+    list.appendChild(b);
+  }
+  // The stars, ranked by whatever is being asked. The centre is left out of the
+  // ranking: it is the question, not one of the answers.
+  const order=[];
+  for(let k=1;k<F.nodes.length;k++)order.push(k);
+  const key=k=>state.sfQuery==='distance'?-sc.val[k]:(state.sfQuery==='mutual'?F.mutual[k]:sc.val[k]);
+  if(state.sfQuery==='hops')order.sort((a,b)=>F.nodes[a].hop-F.nodes[b].hop||g.deg[F.nodes[b].v]-g.deg[F.nodes[a].v]);
+  else if(state.sfQuery==='testament')order.sort((a,b)=>F.nodes[a].v-F.nodes[b].v);
+  else order.sort((a,b)=>key(b)-key(a));
+  order.slice(0,30).forEach(k=>{
+    const nd=F.nodes[k];
+    const li=document.createElement('li');
+    const head=document.createElement('div');head.className='link-head';
+    const dot=document.createElement('span');dot.className='dot';
+    dot.style.background=starColour(F,k,sc);
+    const ref=document.createElement('span');ref.className='ref';ref.textContent=verseLabel(nd.v);
+    const cnt=document.createElement('span');cnt.className='n';
+    cnt.textContent=state.sfQuery==='shared'?(sc.val[k]>0?Math.round(sc.val[k]*100)+'%':'—')
+      :state.sfQuery==='breadth'?Math.round(sc.val[k])+' books'
+      :state.sfQuery==='busy'?fmt(Math.round(sc.val[k]))+' links'
+      :state.sfQuery==='mutual'?(F.mutual[k]===3?'both ways':F.mutual[k]===2?'points back':'pointed at')
+      :state.sfQuery==='testament'?(BOOK_OF_VERSE[nd.v]>=NT?'NT':'OT')
+      :state.sfQuery==='distance'?fmt(Math.abs(nd.v-F.centre))+' away'
+      :nd.hop+(nd.hop===1?' link out':' links out');
+    head.append(dot,ref,cnt);li.appendChild(head);
+    head.addEventListener('click',()=>{
+      state.lockedVerse=nd.v;state.locked=CHAPTER_OF_VERSE[nd.v];
+      paint();describe();
+    });
+    list.appendChild(li);
+  });
+  if(F.nodes.length<2){
+    const li=document.createElement('li');li.className='empty';
+    li.textContent='No cross-reference touches this verse, so there is no field to draw around it.';
+    list.appendChild(li);
+  }
+}
+
 function layout(){
   if(state.view==='arc'){
     const pad=26,baseY=H-178,barMax=44;   // room below for three rows of upright book names
@@ -1349,12 +1911,9 @@ function layout(){
     // out under the caption.
     const want=Math.max(200,Math.min(asked?maxH:1600,bookY[BOOKS.length]+padB));
     if(Math.abs(want-H)>6){H=Math.round(want);canvas.style.height=H+'px';canvas.height=Math.round(H*dpr)}
-  }else{
-    // Deeper margins than the other views need: sixty-six names down the side and
-    // sixty-six more, turned on their side, along the foot.
-    const padL=96,padT=16,padB=92,padR=14;
-    geom.matrix={padL,padT,padB,padR,cw:(W-padL-padR)/sources.length,ch:(H-padT-padB)/N};
   }
+  // The starfield has no geometry to compute here: it arranges itself, frame by frame,
+  // and fits what it has arrived at to the window as it draws.
 }
 // ---- drawing the strip ---------------------------------------------------
 let stripInfo=null;      // what the last drawn query was, for the caption and the panel
@@ -1544,13 +2103,7 @@ function drawLink(c,l,alpha,width){
     const ba=BOOKS[bookOfChapter[a]],bb=BOOKS[bookOfChapter[b]];
     const c1=geom.point(ba.first+ba.chapters/2,R*0.5),c2=geom.point(bb.first+bb.chapters/2,R*0.5);
     c.moveTo(p1[0],p1[1]);c.bezierCurveTo(c1[0],c1[1],c2[0],c2[1],p2[0],p2[1]);
-  }else{
-    const m=geom.matrix;
-    if(!sourceSlot.has(a)){c.globalAlpha=1;return}
-    c.fillStyle=linkColour(l);
-    c.fillRect(m.padL+sourceSlot.get(a)*m.cw,m.padT+SLOT[b]*m.ch,Math.max(1.2,m.cw),Math.max(1.2,m.ch));
-    c.globalAlpha=1;return;
-  }
+  }else{c.globalAlpha=1;return}
   c.stroke();c.globalAlpha=1;
 }
 // A fisheye over the book names: the book under the pointer swells to its full
@@ -1762,67 +2315,6 @@ function drawFrame(c){
       c.fillStyle=css('--muted');c.font='10px '+css('--sans');
       c.fillText(n+(n===1?' CHAPTER':' CHAPTERS'),cx,cy+12);
     }
-  }else{
-    const m=geom.matrix;
-    const gw=sources.length*m.cw,gh=N*m.ch;
-    c.strokeStyle=line;c.globalAlpha=.9;c.lineWidth=1;
-    c.strokeRect(m.padL-.5,m.padT-.5,gw+1,gh+1);
-    c.globalAlpha=1;
-    const hb=hoverBook();
-    // Both axes carry every book. Five of sixty-six used to be named, which is enough
-    // to see that a block of links is there and not enough to say what it is; the point
-    // of a matrix is naming the row and the column a cluster sits in.
-    // Down the side: where a book is too short to carry its own name the name is moved
-    // just far enough to be read, with a hairline back to its first chapter.
-    c.font='8px '+css('--sans');c.textBaseline='middle';
-    const rowsY=BOOKS.map(b=>m.padT+b.first*m.ch);
-    const placed=spreadLabels(rowsY,9,m.padT+4,m.padT+gh-2);
-    BOOKS.forEach((b,bi)=>{
-      const y=rowsY[bi],at=placed[bi],lit=bi===hb;
-      c.fillStyle=lit?css('--accent'):(bi>=NT?ink:faint);
-      c.globalAlpha=lit?1:(hb>=0?.55:.9);
-      c.textAlign='right';
-      c.font=(lit?'700 9px ':'8px ')+css('--sans');
-      c.fillText(shortName(b.name).slice(0,13),m.padL-8,at);
-      if(Math.abs(at-y)>1.5){
-        c.strokeStyle=line;c.globalAlpha=.65;c.lineWidth=.7;
-        c.beginPath();c.moveTo(m.padL-7,at);c.lineTo(m.padL-2,y);c.stroke();
-      }
-      c.globalAlpha=lit?.5:.22;c.fillStyle=lit?css('--accent'):line;
-      c.fillRect(m.padL,y,gw,lit?1:.6);
-      c.globalAlpha=1;
-    });
-    // Along the foot: the same, rotated, and only for the books that have a column at
-    // all - a book nothing points out of has no place on this axis.
-    c.font='8px '+css('--sans');
-    const cols=[];
-    BOOKS.forEach((b,bi)=>{
-      const s0=b.first,e0=b.first+b.chapters-1;
-      let lo=null,hi=null;
-      for(const v of sources)if(v>=s0&&v<=e0){if(lo===null)lo=v;hi=v}
-      if(lo===null)return;
-      const x1=m.padL+sourceSlot.get(lo)*m.cw,x2=m.padL+(sourceSlot.get(hi)+1)*m.cw;
-      cols.push({b,bi,x1,x2,mid:(x1+x2)/2});
-    });
-    const foot=m.padT+gh;
-    const placedX=spreadLabels(cols.map(o=>o.mid),9,m.padL+4,m.padL+gw-2);
-    cols.forEach((o,i)=>{
-      const at=placedX[i],lit=o.bi===hb;
-      c.globalAlpha=lit?.6:.3;c.fillStyle=lit?css('--accent'):line;
-      c.fillRect(o.x1,foot+4,Math.max(2,o.x2-o.x1-1.5),lit?2.5:1.6);
-      if(Math.abs(at-o.mid)>1.5){
-        c.strokeStyle=line;c.globalAlpha=.6;c.lineWidth=.7;
-        c.beginPath();c.moveTo(o.mid,foot+7);c.lineTo(at,foot+12);c.stroke();
-      }
-      c.globalAlpha=lit?1:(hb>=0?.55:.9);
-      c.save();c.translate(at,foot+15);c.rotate(-Math.PI/2);
-      c.textAlign='right';c.textBaseline='middle';
-      c.fillStyle=lit?css('--accent'):(o.bi>=NT?ink:faint);
-      c.font=(lit?'700 9px ':'8px ')+css('--sans');
-      c.fillText(shortName(o.b.name).slice(0,13),0,0);
-      c.restore();c.globalAlpha=1;
-    });
-    c.textBaseline='middle';
   }
   if(state.chain)drawChain(c);
   if(state.focus){
@@ -1835,50 +2327,21 @@ function drawFrame(c){
       const r=geom.circle.R*1.01+geom.circle.barMax+4;
       c.lineWidth=2.5;c.beginPath();
       c.arc(geom.circle.cx,geom.circle.cy,r,geom.angle(state.focus.from),geom.angle(state.focus.to+1));c.stroke();
-    }else{
-      const m=geom.matrix;c.lineWidth=2.5;c.beginPath();
-      c.moveTo(m.padL-3,m.padT+state.focus.from*m.ch);
-      c.lineTo(m.padL-3,m.padT+(state.focus.to+1)*m.ch);c.stroke();
     }
     c.restore();
   }
   c.restore();
 }
 function chainPoint(ci){
-  if(state.view==='arc')return [geom.x(ci),geom.arc.baseY-4];
   if(state.view==='circle')return geom.point(ci,geom.circle.R*0.985);
-  const m=geom.matrix;
-  return [m.padL+(sourceSlot.has(ci)?sourceSlot.get(ci):0)*m.cw,m.padT+ci*m.ch];
+  return [geom.x(ci),geom.arc.baseY-4];
 }
 // The chain drawn as a route: a mark at every station, and a step between each pair,
 // solid where the cross-references attest it and dashed where they do not.
 function drawChain(c){
   const scarlet=css('--scarlet'),st=state.chain.stations;
   c.save();c.lineCap='round';c.lineJoin='round';
-  if(state.view==='matrix'){
-    const m=geom.matrix;
-    const cell=(src,tgt,filled,scale,alpha)=>{
-      if(!sourceSlot.has(src))return;
-      const x=m.padL+sourceSlot.get(src)*m.cw,y=m.padT+tgt*m.ch;
-      const w=Math.max(7,m.cw*3)*scale,h=Math.max(7,m.ch*3)*scale;
-      c.globalAlpha=alpha;c.strokeStyle=scarlet;c.lineWidth=1.6;
-      c.setLineDash(filled?[]:[2,2]);
-      if(filled){c.fillStyle=scarlet;c.fillRect(x-w/2,y-h/2,w,h)}
-      c.strokeRect(x-w/2,y-h/2,w,h);
-      c.setLineDash([]);
-    };
-    if(state.chain.kind==='origin'){
-      const o=state.chain.stations[0].chapter;
-      // The row at the origin is the claim: who points back. The column is what it points at.
-      state.chain.steps.forEach(step=>{
-        cell(step.b,o,step.back>0,1,step.back>0?.9:1);
-        if(step.fwd>0)cell(o,step.b,true,.62,.45);
-      });
-    }else{
-      state.chain.steps.forEach(step=>cell(step.a,step.b,step.attested,1,step.attested?.9:1));
-    }
-    c.restore();return;
-  }
+
   if(state.chain.kind==='origin'){
     const o=chainPoint(st[0].chapter);
     state.chain.steps.forEach((step,i)=>{
@@ -1970,6 +2433,13 @@ function buildIndex(){
 function renderBase(){
   const token=++renderToken;
   layout();          // the circle's geometry depends on the focus, so recompute it here
+  // The starfield draws itself every frame while it is still settling, so there is no
+  // layer to bake here. Building the field is the work; the loop takes it from there.
+  if(state.view==='star'){
+    byChapter=byChapter||new Map();
+    linkLayer=null;progress=1;
+    starField();starWake();paint();legend();return;
+  }
   if(state.view==='strip'){
     byChapter=byChapter||new Map();
     linkLayer=document.createElement('canvas');
@@ -1994,28 +2464,18 @@ function renderBase(){
   // falls with the square root of the number of links, which keeps roughly the same
   // total ink on the paper whether the view holds eight thousand links or two hundred
   // thousand.
-  const dim=dimmed?(state.view==='matrix'?.22:.16):1;
+  const dim=dimmed?.16:1;
   c.lineCap='round';c.lineWidth=state.view==='circle'?.7:.6;
   const list=[];for(const l of LINKS)if(visible(l))list.push(l);
   const spread=Math.max(.16,Math.min(1,Math.sqrt(9000/Math.max(1,list.length))));
-  const alpha=state.view==='matrix'?(dark?.72:.6)
-    :Math.max(.035,(dark?.26:.2)*spread);
+  const alpha=Math.max(.035,(dark?.26:.2)*spread);
   if(threading)list.sort((a,b)=>(onThread(a)?1:0)-(onThread(b)?1:0));   // thread last, so it lies on top
-  const CHUNK=state.view==='matrix'?80000:7000;
+  const CHUNK=7000;
   let i=0;progress=list.length?0:1;
   (function step(){
     if(token!==renderToken)return;
     const stop=Math.min(list.length,i+CHUNK);
-    if(state.view==='matrix'){
-      for(;i<stop;i++){
-        const l=list[i],lit=threading&&onThread(l);
-        c.fillStyle=lit?css('--scarlet'):linkColour(l);
-        c.globalAlpha=lit?1:alpha*dim;
-        const m=geom.matrix;
-        if(sourceSlot.has(l[0]))c.fillRect(m.padL+sourceSlot.get(l[0])*m.cw,m.padT+l[1]*m.ch,Math.max(lit?2:1.2,m.cw),Math.max(lit?2:1.2,m.ch));
-        c.globalAlpha=1;
-      }
-    }else if(!state.flow){
+    if(!state.flow){
       const buckets=new Map();
       for(;i<stop;i++){
         const l=list[i],colour=threading&&onThread(l)?css('--scarlet'):linkColour(l);
@@ -2064,6 +2524,7 @@ function paint(){
   ctx.clearRect(0,0,canvas.width,canvas.height);
   if(linkLayer)ctx.drawImage(linkLayer,0,0,canvas.width,canvas.height);
   ctx.save();ctx.scale(dpr,dpr);
+  if(state.view==='star'){drawStarfield(ctx);ctx.restore();return}
   if(state.view==='strip'){drawStripFrame(ctx);ctx.restore();return}
   const focus=state.locked!==null?state.locked:state.hover;
   if(focus===null||focus===undefined){
@@ -2073,7 +2534,7 @@ function paint(){
   }
   ctx.globalAlpha=isDark()?.72:.78;ctx.fillStyle=css('--panel');ctx.fillRect(0,0,W,H);
   ctx.globalAlpha=1;drawFrame(ctx);ctx.lineCap='round';
-  for(const l of (byChapter.get(focus)||[]))drawLink(ctx,l,state.view==='matrix'?1:.85,state.view==='matrix'?1:1.25);
+  for(const l of (byChapter.get(focus)||[]))drawLink(ctx,l,.85,1.25);
   ctx.fillStyle=css('--ink');
   if(state.view==='arc'){const x=geom.x(focus);ctx.fillRect(x-1,geom.arc.baseY-6,2,12)}
   else if(state.view==='circle'){
@@ -2081,10 +2542,6 @@ function paint(){
     const p=e.inner?[geom.circle.cx+Math.cos(e.a)*geom.circle.Rin,geom.circle.cy+Math.sin(e.a)*geom.circle.Rin]:geom.point(focus,geom.circle.R*1.01);
     ctx.beginPath();ctx.arc(p[0],p[1],3,0,7);ctx.fill();
   }
-  else{const m=geom.matrix;ctx.globalAlpha=.25;
-    if(sourceSlot.has(focus))ctx.fillRect(m.padL+sourceSlot.get(focus)*m.cw,m.padT,Math.max(1.2,m.cw),N*m.ch);
-    else ctx.fillRect(m.padL,m.padT+SLOT[focus]*m.ch,sources.length*m.cw,Math.max(1.2,m.ch));
-    ctx.globalAlpha=1}
   if(progress<1)drawProgress(ctx);
   ctx.restore();
 }
@@ -2095,7 +2552,7 @@ function caption(){
     circle:state.focus
       ?'The dial is '+state.focus.label+': one full turn, its chapters numbered. Every chord runs from a chapter out to where it points, and the rim now profiles how much lands in each chapter.'
       :'The whole canon clockwise from Genesis 1 at the top. Chords are pulled toward the centre of each book, so links sharing a destination braid together. Choose a book to make it the dial.',
-    matrix:'Each dot is one chapter pair: the chapter a link starts from across the bottom, the chapter it points to down the side. Direction is kept here and nowhere else.',
+    star:starCaption(),
     strip:stripCaption()
   }[state.view];
   if(state.view==='strip')return;
@@ -2129,8 +2586,10 @@ function nextStep(){
       : 'Next: search for a book above, or click a chord, to put that book on the dial.';
   if(state.view==='arc')
     return 'Next: click an arc to read both ends'+(shut?', or open Adjust to arrange the books by date rather than by binding.':', or choose Canon for one cell per verse rather than per chapter.');
-  if(state.view==='matrix')
-    return 'Next: hover a dot to name the chapter pair it stands for, or click it to list the links.';
+  if(state.view==='star')
+    return state.lockedVerse!=null&&state.lockedVerse!==state.star
+      ? 'Next: the panel can put the verse you are holding at the centre, and the field will rebuild around it.'
+      : 'Next: take hold of a star and pull it — the rest follow. Or change the Question to recolour the same arrangement.';
   return '';
 }
 function stripCaption(){
@@ -2378,7 +2837,6 @@ function labelAt(px,py){
 }
 function chapterAt(px,py){
   if(state.view==='strip'){const v=verseAt(px,py);return v===null?null:CHAPTER_OF_VERSE[v]}
-  if(state.view==='matrix')return matrixAt(px,py);
   const named=labelAt(px,py);
   if(named!==null)return named;
   if(state.view==='arc'){const u=Math.round((px-geom.arc.pad)/geom.arc.step-0.5);return u>=0&&u<N?ATSLOT[u]:null}
@@ -2396,11 +2854,6 @@ function chapterAt(px,py){
   }
   return null;
 }
-function matrixAt(px,py){
-  const m=geom.matrix;
-  if(px<m.padL||px>m.padL+sources.length*m.cw)return null;
-  return sources[Math.max(0,Math.min(sources.length-1,Math.floor((px-m.padL)/m.cw)))];
-}
 // Holding a chapter only changes the picture itself in one case: on the focused circle,
 // where the bezel turns to bring the held chapter to twelve o'clock, so every chord has
 // to be laid out again. Anywhere else the held chapter is drawn over the top of a layer
@@ -2413,6 +2866,13 @@ function turnsTheDial(next){
   return inside(next)||inside(state.locked);
 }
 function select(ci){
+  // In the starfield a search is a question about a place, so it moves the field there
+  // rather than highlighting something off in the dark: the chapter arrives as its
+  // first verse and becomes the centre.
+  if(state.view==='star'){
+    if(ci===null){state.lockedVerse=null;state.locked=null;paint();describe();return}
+    setStar(CHAPTER_START[ci]);return;
+  }
   // Searching for a book is also how you find it on the grid: the strip holds verses,
   // so a chapter arrives as its first verse, ringed.
   if(state.view==='strip'){
@@ -2427,8 +2887,62 @@ function select(ci){
   if(rebuild)renderBase();else paint();
   describe();
 }
+// Taking hold of a star. While it is held it is pinned under the pointer and everything
+// tied to it is dragged along by the springs, which is the whole point: you pull one
+// verse and find out what follows it. Dragging the empty sky moves the field instead, so
+// a corner of it can be brought into the middle without disturbing the arrangement.
+canvas.addEventListener('pointerdown',e=>{
+  if(state.view!=='star')return;
+  const r=canvas.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
+  const i=starAt(px,py);
+  if(i!==null&&SF){
+    SF_DRAG=i;SF.nodes[i].held=true;
+    canvas.setPointerCapture(e.pointerId);
+    SF.dragged=false;
+    starWake();
+  }else{
+    SF_PAN={x:px,y:py,ox:SF?SF.ox:0,oy:SF?SF.oy:0};
+    canvas.setPointerCapture(e.pointerId);
+  }
+});
+canvas.addEventListener('pointerup',e=>{
+  if(state.view!=='star')return;
+  if(SF_DRAG!==null&&SF){
+    SF.nodes[SF_DRAG].held=false;
+    // A press that never moved is a click on that star, not a drag of it.
+    if(!SF.dragged){
+      const v=SF.nodes[SF_DRAG].v;
+      const off=v===state.lockedVerse;
+      state.lockedVerse=off?null:v;state.locked=off?null:CHAPTER_OF_VERSE[v];
+      describe();
+    }
+    SF_DRAG=null;starWake();
+  }
+  SF_PAN=null;
+  try{canvas.releasePointerCapture(e.pointerId)}catch(err){}
+});
 canvas.addEventListener('pointermove',e=>{
   const r=canvas.getBoundingClientRect();
+  if(state.view==='star'){
+    const px=e.clientX-r.left,py=e.clientY-r.top;
+    if(SF_DRAG!==null&&SF){
+      const nd=SF.nodes[SF_DRAG];
+      nd.x=(px-SF.fx-SF.ox)/SF.scale;nd.y=(py-SF.fy-SF.oy)/SF.scale;
+      SF.dragged=true;starWake();return;
+    }
+    if(SF_PAN&&SF){
+      SF.ox=SF_PAN.ox+(px-SF_PAN.x);SF.oy=SF_PAN.oy+(py-SF_PAN.y);
+      paint();return;
+    }
+    const i=starAt(px,py);
+    const v=i===null?null:SF.nodes[i].v;
+    canvas.style.cursor=i===null?'':'grab';
+    if(v!==state.hoverVerse){
+      state.hoverVerse=v;state.hover=v===null?null:CHAPTER_OF_VERSE[v];
+      paint();describe();
+    }
+    return;
+  }
   if(state.view==='strip'){
     const v=verseAt(e.clientX-r.left,e.clientY-r.top);
     if(v!==state.hoverVerse){state.hoverVerse=v;state.hover=v===null?null:CHAPTER_OF_VERSE[v];paint();describe()}
@@ -2438,11 +2952,18 @@ canvas.addEventListener('pointermove',e=>{
   if(i!==state.hover){state.hover=i;paint();describe()}
 });
 canvas.addEventListener('pointerleave',()=>{
+  if(state.view==='star'){
+    if(SF_DRAG===null&&SF_PAN===null&&state.hoverVerse!==null){
+      state.hoverVerse=null;state.hover=null;paint();describe();
+    }
+    return;
+  }
   if(state.hoverVerse!==null){state.hoverVerse=null}
   if(state.hover!==null){state.hover=null;paint();describe();return}
   if(state.view==='strip'){paint();describe()}
 });
 canvas.addEventListener('click',e=>{
+  if(state.view==='star')return;       // settled on pointerup, where a drag is not a click
   const r=canvas.getBoundingClientRect();
   if(state.view==='strip'){
     const v=verseAt(e.clientX-r.left,e.clientY-r.top);
@@ -2533,6 +3054,7 @@ function describe(){
   const eyebrow=document.getElementById('p-eyebrow'),title=document.getElementById('p-title'),
         sub=document.getElementById('p-sub'),list=document.getElementById('p-list');
   list.innerHTML='';
+  if(state.view==='star')return describeStar(eyebrow,title,sub,list);
   if(state.view==='strip')return describeStrip(eyebrow,title,sub,list);
   if(focus===null||focus===undefined){
     if(state.focus){
@@ -2922,13 +3444,15 @@ document.getElementById('wOpen').addEventListener('click',()=>{
 // a state; now an email or another page of the suite can too.
 {
   const hash=location.hash||'';
-  const want=/[#&]view=(arc|circle|matrix|strip|canon)/.exec(hash);
+  const want=/[#&]view=(arc|circle|star|matrix|strip|canon)/.exec(hash);
   const q=/[#&]query=(gravity|reach|grain|testament|bookreach|lemma|rare|similar|orphans|breadth)/.exec(hash);
   const hq=/[#&]held=(all|few|shared|wide)/.exec(hash);
   if(hq)state.held=hq[1];
   const w=/[#&]book=([1-3]?[A-Za-z]+)/.exec(hash);
   if(want){
-    state.view=want[1]==='canon'?'strip':want[1];
+    // The matrix was replaced by the starfield, so links written when it existed open
+    // the view that took its place rather than nothing at all.
+    state.view=want[1]==='canon'?'strip':want[1]==='matrix'?'star':want[1];
     document.querySelectorAll('.views button').forEach(x=>
       x.setAttribute('aria-pressed',String(x.dataset.view===state.view)));
   }
@@ -2989,6 +3513,7 @@ document.getElementById('txtUp').addEventListener('click',()=>setTextSize(textSi
 setTextSize(textSize);
 
 function legend(){
+  if(state.view==='star')return starLegend();
   if(state.view==='strip')return stripLegend();
   const el=document.getElementById('legend');el.innerHTML='';
   if(state.colour==='distance'){
@@ -3116,31 +3641,48 @@ function clearFocus(){state.focus=null;input.value='';chip();renderBase();descri
 // chronological order and the link-colour dial have nothing to act on: they are taken
 // away rather than left sitting there doing nothing.
 function dials(){
-  const strip=state.view==='strip';
+  const strip=state.view==='strip',star=state.view==='star',chap=!strip&&!star;
   const show=(id,on)=>{const e=document.getElementById(id);if(e)e.hidden=!on};
-  ['optOrder','optColour','optThread','optFlow','optMin','optSection'].forEach(id=>show(id,!strip));
-  show('optQuery',strip);show('optHeld',strip);show('qSpin',strip);show('fullOpen',strip);
+  ['optOrder','optColour','optThread','optFlow','optMin','optSection'].forEach(id=>show(id,chap));
+  show('optQuery',strip);show('optHeld',strip);show('qSpin',strip);show('fullOpen',strip||star);
   show('optPixels',strip);pixelsDial();
+  ['optSfQuery','optSfDir','optSfDepth','optSfBranch'].forEach(id=>show(id,star));
+  if(star){
+    const g=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v};
+    g('sfQuery',state.sfQuery);g('sfDir',state.sfDir);
+    g('sfDepth',String(state.sfDepth));g('sfBranch',String(state.sfBranch));
+  }
   const hv=document.getElementById('held');if(hv)hv.value=state.held;
   scaleDial();        // the scale belongs to every view, so it is never taken away
-  const chips=document.getElementById('chipslot');       // the focus chip, which the strip ignores
-  if(chips)chips.style.display=strip?'none':'';
+  const chips=document.getElementById('chipslot');   // the focus chip, which neither verse view uses
+  if(chips)chips.style.display=chap?'':'none';
   const tw=document.getElementById('threadWords');
-  if(strip&&tw)tw.hidden=true;
+  if(!chap&&tw)tw.hidden=true;
   const dir=document.getElementById('dirslot');
-  if(strip&&dir)dir.hidden=true;
-  if(!strip)document.body.classList.remove('full');
+  if(!chap&&dir)dir.hidden=true;
+  if(chap)document.body.classList.remove('full');
   const fo=document.getElementById('fullOpen');
   if(fo)fo.setAttribute('aria-pressed',document.body.classList.contains('full')?'true':'false');
   const q=document.getElementById('query');if(q)q.value=state.query;
   qSubject();
 }
 // Four drawings of one thing, so what is held in one is held in the next. The circle
-// and the matrix hold a chapter and the strip holds a verse, so a chapter arrives at
+// hold a chapter and the strip and the starfield hold a verse, so a chapter arrives at
 // its first verse and a verse leaves as its chapter. The focused book travels too: the
 // strip has no focus dial, since it counts every link there is, but it draws the ring
 // round the book so you can still see where you were.
 function carryHold(to){
+  // The starfield is asked about a verse, so a held chapter arrives at its first verse
+  // and becomes the centre - the same bargain the canon strip makes.
+  if(to==='star'){
+    if(!PALETTE_CHOSEN&&!state.cbsafe&&state.palette==='ramp')state.palette='rainbow';
+    if(state.locked!=null&&(state.lockedVerse==null||CHAPTER_OF_VERSE[state.lockedVerse]!==state.locked))
+      state.lockedVerse=CHAPTER_START[state.locked];
+    if(state.lockedVerse!=null)state.star=state.lockedVerse;
+    if(state.star==null)state.star=starDefault();
+    SF=null;
+    return;
+  }
   if(to==='strip'){
     if(state.locked!=null&&(state.lockedVerse==null||CHAPTER_OF_VERSE[state.lockedVerse]!==state.locked))
       state.lockedVerse=CHAPTER_START[state.locked];
@@ -3161,6 +3703,17 @@ document.getElementById('pixels').addEventListener('change',e=>{
   // A bigger cell makes a taller picture, and the top of it is where the reading starts.
   document.querySelector('.stage').scrollIntoView({block:'start',behavior:'smooth'});
 });
+document.getElementById('sfQuery').addEventListener('change',e=>{
+  // Only the colour changes, so the field is left exactly where it stands: you are
+  // reading a second answer off an arrangement you have already got your bearings in.
+  state.sfQuery=e.target.value;paint();legend();caption();describe();
+});
+['sfDir','sfDepth','sfBranch'].forEach(id=>document.getElementById(id).addEventListener('change',e=>{
+  if(id==='sfDir')state.sfDir=e.target.value;
+  else if(id==='sfDepth')state.sfDepth=+e.target.value;
+  else state.sfBranch=+e.target.value;
+  SF=null;renderBase();caption();describe();
+}));
 document.getElementById('held').addEventListener('change',e=>{
   state.held=e.target.value;renderBase();caption();describe();
 });
@@ -3297,7 +3850,9 @@ document.getElementById('order').addEventListener('change',e=>{
   input.addEventListener('keydown',e=>{if(e.key==='Enter')run('My thread',input.value)});
 })();
 document.getElementById('flow').addEventListener('change',e=>{state.flow=e.target.checked;renderBase()});
+let PALETTE_CHOSEN=false;
 document.getElementById('scale').addEventListener('change',e=>{
+  PALETTE_CHOSEN=true;
   state.palette=e.target.value;renderBase();legend();describe();
 });
 // Colour-blind safe and the rainbow are a contradiction, so the one rules the other out
@@ -3416,7 +3971,7 @@ function describeState(v){
     if(v.lockedVerse!=null)parts.push('holding '+verseLabel(v.lockedVerse));
     return parts.join(' · ');
   }
-  const bits=[({arc:'Arc',circle:'Circle',matrix:'Matrix'})[v.view]||v.view];
+  const bits=[({arc:'Arc',circle:'Circle',star:'Starfield',strip:'Canon'})[v.view]||v.view];
   if(v.order==='chronological')bits.push('chronological');
   bits.push(v.focus?v.focus.label:'whole Bible');
   if(v.chainLabel)bits.push(v.chainLabel);
