@@ -100,10 +100,18 @@ reading the Atlas gives for the Gospels.
 
 **Starfield.** The other three views draw the whole collection at once. This one
 draws the shape around a single verse: the verse in the middle, what it points
-at and what points at it in a ring, what those reach in a second ring, a third
-if you ask. The stars repel each other and the links pull them together, so the
-arrangement is found rather than imposed — take hold of a star and pull, and
+at and what points at it in a shell, what those reach in a second shell, a third
+if you ask. It is a field in three dimensions on a night sky — stars nearer the
+front are larger and brighter, so depth is something you can read. The stars
+repel each other and the links pull them together, so the arrangement is found
+rather than imposed. Drag the sky to turn it; take hold of a star and pull, and
 everything tied to it follows.
+
+Point at a star and the panel gives the verse in full while the drawing fans out
+its strongest links that are not in the field yet, each one named: where you
+would go next, before you go. Click it and it becomes the centre, with back and
+forward to walk the journey. The search box takes a verse typed however you
+like — `John 3:16`, `jn 3 16`, `Ps 22`, or a few words of the verse itself.
 
 Isaiah 53:5 is where it opens, and its first ring is the New Testament reading
 of it: Romans 5:6 through 5:10, I Peter 2:24 and 2:25, I Peter 3:18, Matthew

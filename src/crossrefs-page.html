@@ -134,7 +134,13 @@ body.full .head,body.full .notebook,body.full .words,body.full .passages{display
 .ghost{font-size:11px;background:none;border:0;color:var(--muted);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:0}
 .stage{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;margin-top:18px}
 .plot{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:9px;overflow:hidden;min-width:0}
+/* The starfield draws its own night sky, so the frame it sits in and the line of text
+   under it join it rather than leaving a lit border round a dark picture. */
+body.starfield .plot{background:#0b1020;border-color:#1b2440}
+body.starfield .caption{color:#8fa0c4}
+body.starfield .caption .next{color:#b9c7e6}
 canvas{display:block;width:100%;touch-action:pan-y}
+body.full canvas{touch-action:none}
 canvas:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
 .caption{margin:0;padding:7px 14px 10px;font-size:10px;line-height:1.5;color:var(--faint);pointer-events:none}
 /* What you could do from here, on the end of the line that says what you are looking at.
@@ -144,7 +150,11 @@ canvas:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
 .caption .next{display:block;margin-top:3px;color:var(--muted)}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:17px 18px;min-width:0}
 .panel h2{font-family:var(--serif);font-weight:400;font-size:21px;margin:4px 0 2px;letter-spacing:-.4px}
-.panel .sub{font-size:11px;color:var(--muted);margin:0 0 14px}
+.panel .sub{font-size:11px;color:var(--muted);margin:0 0 10px}
+/* The verse itself, which is the thing on the page most worth reading, set like the
+   text it is rather than tucked into the grey line that measures it. */
+.verse-say{font-family:var(--serif);font-size:14.5px;line-height:1.62;color:var(--ink);
+  margin:0 0 14px;padding-left:11px;border-left:2px solid var(--line)}
 .links{list-style:none;margin:0;padding:0;max-height:430px;overflow:auto}
 .links li{display:block;border-top:1px solid var(--line);font-size:12px}
 .link-head{display:flex;align-items:baseline;gap:9px;padding:7px 0;cursor:pointer}
@@ -215,9 +225,12 @@ canvas:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
 .textsize span{font-size:10px;color:var(--faint);min-width:32px;text-align:center;font-variant-numeric:tabular-nums}
 .passages-top .ghost{margin-left:0}
 @media(max-width:700px){.pair{grid-template-columns:1fr;gap:10px}}
-footer{margin-top:26px;border-top:1px solid var(--line);padding-top:18px;font-size:11px;color:var(--faint);line-height:1.8;max-width:80ch}
+footer{margin-top:26px;border-top:1px solid var(--line);padding-top:18px;font-size:11px;
+  color:var(--faint);line-height:1.75;columns:4 23ch;column-gap:30px}
+@media(max-width:1100px){footer{columns:2 23ch}}
+@media(max-width:620px){footer{columns:1}}
 footer a{color:inherit}
-footer p{margin:0 0 7px}
+footer p{margin:0 0 11px;break-inside:avoid}
 .build{color:var(--ink);font-variant-numeric:tabular-nums}
 .loading{min-height:52vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;color:var(--muted)}
 .loading h2{font-family:var(--serif);font-weight:400;font-size:26px;margin:0;color:var(--ink)}
@@ -256,7 +269,12 @@ footer p{margin:0 0 7px}
    stops talking first. */
 .bar.shut .opt{display:none}
 .bar.shut #optQuery,.bar.shut #optSubject,.bar.shut #optHeld,.bar.shut #optScale,
-.bar.shut #optPixels,.bar.shut #optSfQuery{display:flex}
+.bar.shut #optPixels,.bar.shut #optSfQuery,.bar.shut #optSfNav{display:flex}
+.sf-nav{gap:4px;flex:0 0 auto}
+.sf-nav button{font-size:13px;line-height:1;padding:5px 9px;text-decoration:none;border:1px solid var(--line);
+  border-radius:5px;background:var(--field);color:var(--muted)}
+.sf-nav button:disabled{opacity:.35;cursor:default}
+.sf-nav button:not(:disabled):hover{color:var(--ink);border-color:var(--faint)}
 .dials-toggle{display:inline-block;text-decoration:none;padding:6px 14px;
   border:1px solid var(--line);border-radius:14px;background:var(--field);color:var(--muted)}
 .dials-toggle:hover{color:var(--ink);border-color:var(--faint)}
@@ -697,6 +715,10 @@ root.innerHTML=`
         ${COMPLETE?'':'<option value="gospel">By Gospel</option>'}
       </select>
     </div>
+    <div class="opt sf-nav" id="optSfNav" hidden>
+      <button type="button" class="ghost" id="sfBack" aria-label="Back to the previous verse">←</button>
+      <button type="button" class="ghost" id="sfFwd" aria-label="Forward again">→</button>
+    </div>
     <div class="opt" id="optSfQuery" hidden>Question
       <select id="sfQuery" aria-label="What the colour of a star means">
         <option value="hops">How far from the centre</option>
@@ -722,6 +744,7 @@ root.innerHTML=`
         <option value="3">Three links out</option>
       </select>
     </div>
+    <div class="opt" id="optSfDrift" hidden><label><input type="checkbox" id="sfDrift" checked> Let it turn</label></div>
     <div class="opt" id="optSfBranch" hidden>Branches
       <select id="sfBranch" aria-label="How many links to keep at each star">
         <option value="6">Few</option>
@@ -813,6 +836,7 @@ root.innerHTML=`
       <p class="eyebrow" id="p-eyebrow"></p>
       <h2 id="p-title"></h2>
       <p class="sub" id="p-sub"></p>
+      <p class="verse-say" id="p-verse" hidden></p>
       <ul class="links" id="p-list"></ul>
       <div class="legend" id="legend"></div>
     </aside>
@@ -1195,9 +1219,11 @@ function gospelColour(ci){const code=BOOKS[bookOfChapter[ci]].code;return state.
 // is a line nobody can see; they run from a mid tone to a dark one instead. Both ends
 // stay distinguishable in grey, and the colour-blind ramp is the same shape rather
 // than a different picture.
-function rampColour(t,links){
+// onDark overrides the page's own theme, for the starfield, which draws its own night
+// sky whatever the page around it is doing.
+function rampColour(t,links,onDark){
   t=Math.max(0,Math.min(1,t));
-  const dark=isDark();
+  const dark=onDark===undefined?isDark():onDark;
   // The rainbow, for anyone who wants it. It is the scale this page was first drawn
   // with: a sweep of hue from violet round to red at one fixed lightness. It separates
   // neighbouring values more sharply than any ordered scale can, which is why it is
@@ -1205,7 +1231,8 @@ function rampColour(t,links){
   // than at a glance, and it is the one scale that cannot also be colour-blind safe.
   // Asking for both gets the safe one.
   if(state.palette==='rainbow'&&!state.cbsafe)
-    return 'hsl('+Math.round(272-272*t)+','+(links?72:66)+'%,'+(links?52:(dark?52:56))+'%)';
+    return 'hsl('+Math.round(272-272*t)+','+(links?(onDark?76:72):66)+'%,'
+      +(onDark?63:(links?52:(dark?52:56)))+'%)';
   // A ramp that climbs in one direction - pale green, teal, blue, navy - so it still
   // reads as more and less printed in grey or seen by a colour-blind reader. The hue
   // travels far enough to tell a short link from a middling one, which a single hue
@@ -1262,6 +1289,9 @@ function sizes(){
    :full&&(state.view==='strip'||state.view==='star')
       ?Math.max(320,Math.round((window.innerHeight||700)-108))
    :state.view==='strip'?Math.round(Math.min(900,Math.max(380,W*0.68)))
+   // The starfield is the one view where height is depth you can use, and the credits
+   // beneath it now take a quarter of the room they did, so it gets the difference.
+   :state.view==='star'?Math.round(Math.min(960,Math.max(420,W*0.95)))
    :Math.round(Math.min(840,Math.max(360,W*0.86)));
   dpr=Math.min(2,window.devicePixelRatio||1);
   canvas.style.height=H+'px';
@@ -1369,27 +1399,39 @@ function buildField(centre,depth,branch,dirMode){
   return {centre:centre,nodes:nodes,edges:edges,idx:idx,dropped:dropped,depth:depth,branch:branch,dir:dirMode};
 }
 
-// The arrangement. Stars push each other apart, links pull their two ends together,
-// and each ring is drawn toward its own distance from the centre, so how many links
-// away a verse is can be read off the picture before any colour is applied. The
-// centre is pinned: it is the question being asked, and a question that wanders is
-// hard to read. Everything else is free, and a star that is being dragged is pinned
-// under the pointer for as long as it is held.
+// The arrangement, in three dimensions. Stars push each other apart, links pull their
+// two ends together, and each ring is drawn toward its own shell around the centre, so
+// how many links away a verse is can be read off the picture before any colour is
+// applied. The centre is pinned: it is the question being asked, and a question that
+// wanders is hard to read. A star being dragged is pinned under the pointer while it
+// is held.
+//
+// Three dimensions rather than two for one reason: a flat field of three hundred stars
+// has to resolve every crossing by pushing things apart, so the rings flatten into a
+// smear. Given depth to use, the shells stay shells, and turning the field is how you
+// see round a crowded part of it instead of waiting for the forces to untangle it.
 const SF_RING=[0,1,1.85,2.5,3.05];
+// A sphere's worth of evenly spread directions, which is what each shell is seeded
+// with. The golden angle keeps successive points far apart, so a shell does not open
+// as a row of spokes before the forces have touched it.
+function spherePoint(i,n,turn){
+  const y=n===1?0:1-2*(i+0.5)/n;
+  const r=Math.sqrt(Math.max(0,1-y*y));
+  const a=(i+turn)*2.399963229728653;
+  return [Math.cos(a)*r,y,Math.sin(a)*r];
+}
 function fieldSeed(F){
-  const cx=0,cy=0;
   const byHop=new Map();
   for(const nd of F.nodes){const a=byHop.get(nd.hop)||[];a.push(nd);byHop.set(nd.hop,a)}
   for(const [hop,list] of byHop){
     const R=(SF_RING[Math.min(hop,4)]||3.4)*90;
     list.forEach((nd,i)=>{
-      // Spread evenly round the ring with a half-step turn per ring, so the rings do
-      // not line up into spokes before the forces have had a chance to work.
-      const a=(i+0.5*hop)/Math.max(1,list.length)*Math.PI*2;
-      nd.x=cx+Math.cos(a)*R;nd.y=cy+Math.sin(a)*R;nd.vx=0;nd.vy=0;
+      const u=spherePoint(i,list.length,hop*0.37);
+      nd.x=u[0]*R;nd.y=u[1]*R;nd.z=u[2]*R;
+      nd.vx=0;nd.vy=0;nd.vz=0;
     });
   }
-  F.nodes[0].x=cx;F.nodes[0].y=cy;
+  const c=F.nodes[0];c.x=0;c.y=0;c.z=0;
   F.alpha=1;
 }
 function fieldStep(F){
@@ -1401,11 +1443,12 @@ function fieldStep(F){
     const p=nodes[i];
     for(let j=i+1;j<n;j++){
       const q=nodes[j];
-      let dx=p.x-q.x,dy=p.y-q.y,d2=dx*dx+dy*dy;
-      if(d2<0.01){dx=(Math.random()-0.5);dy=(Math.random()-0.5);d2=dx*dx+dy*dy}
+      let dx=p.x-q.x,dy=p.y-q.y,dz=p.z-q.z,d2=dx*dx+dy*dy+dz*dz;
+      if(d2<0.01){dx=Math.random()-0.5;dy=Math.random()-0.5;dz=Math.random()-0.5;d2=dx*dx+dy*dy+dz*dz}
       if(d2>90000)continue;                     // far enough apart to ignore
-      const f=2600/d2,d=Math.sqrt(d2),ux=dx/d,uy=dy/d;
-      p.vx+=ux*f;p.vy+=uy*f;q.vx-=ux*f;q.vy-=uy*f;
+      const f=3200/d2,d=Math.sqrt(d2),ux=dx/d,uy=dy/d,uz=dz/d;
+      p.vx+=ux*f;p.vy+=uy*f;p.vz+=uz*f;
+      q.vx-=ux*f;q.vy-=uy*f;q.vz-=uz*f;
     }
   }
   // Springs. A well-voted link is a shorter, stiffer one, so the ties the community
@@ -1413,26 +1456,31 @@ function fieldStep(F){
   for(const e of F.edges){
     const p=nodes[e.a],q=nodes[e.b];
     const rest=Math.max(34,86-Math.min(30,Math.max(0,e.vote))-e.hop*8);
-    const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy)||0.01;
-    const f=(d-rest)*0.012,ux=dx/d,uy=dy/d;
-    p.vx+=ux*f;p.vy+=uy*f;q.vx-=ux*f;q.vy-=uy*f;
+    const dx=q.x-p.x,dy=q.y-p.y,dz=q.z-p.z,d=Math.sqrt(dx*dx+dy*dy+dz*dz)||0.01;
+    const f=(d-rest)*0.012,ux=dx/d,uy=dy/d,uz=dz/d;
+    p.vx+=ux*f;p.vy+=uy*f;p.vz+=uz*f;
+    q.vx-=ux*f;q.vy-=uy*f;q.vz-=uz*f;
   }
-  // Each ring toward its own radius, and everything gently toward the middle.
+  // Each ring toward its own shell.
   for(let i=1;i<n;i++){
     const p=nodes[i];
     const R=(SF_RING[Math.min(p.hop,4)]||3.4)*90;
-    const d=Math.hypot(p.x,p.y)||0.01;
+    const d=Math.sqrt(p.x*p.x+p.y*p.y+p.z*p.z)||0.01;
     const f=(R-d)*0.02;
-    p.vx+=(p.x/d)*f;p.vy+=(p.y/d)*f;
+    p.vx+=(p.x/d)*f;p.vy+=(p.y/d)*f;p.vz+=(p.z/d)*f;
   }
   let moved=0;
   for(let i=0;i<n;i++){
     const p=nodes[i];
-    if(p.held||i===0){p.vx=0;p.vy=0;if(i===0&&!p.held){p.x=0;p.y=0}continue}
-    p.vx*=0.84;p.vy*=0.84;
-    const step=Math.min(14,Math.hypot(p.vx,p.vy)*a);
-    const h=Math.hypot(p.vx,p.vy)||1;
-    p.x+=p.vx/h*step;p.y+=p.vy/h*step;
+    if(p.held||i===0){
+      p.vx=0;p.vy=0;p.vz=0;
+      if(i===0&&!p.held){p.x=0;p.y=0;p.z=0}
+      continue;
+    }
+    p.vx*=0.84;p.vy*=0.84;p.vz*=0.84;
+    const h=Math.sqrt(p.vx*p.vx+p.vy*p.vy+p.vz*p.vz)||1;
+    const step=Math.min(14,h*a);
+    p.x+=p.vx/h*step;p.y+=p.vy/h*step;p.z+=p.vz/h*step;
     moved+=step;
   }
   F.alpha*=0.972;
@@ -1503,17 +1551,28 @@ function starScalar(F){
 // outward for the questions that are a matter of more and less; the two questions that
 // are a matter of which kind - testament, and whether a link is returned - are given
 // flat distinct colours instead, because a ramp would imply an order they do not have.
+// The categorical colours, brightened for the night sky the field draws itself on:
+// the page's gold and blue are mixed for paper and go muddy against it.
+const SKY_OT='#f2b134', SKY_NT='#5aa9ff', SKY_OT_CB='#e69f00', SKY_NT_CB='#56b4e9';
+// Direction as hue, which is what the rainbow is for here: red leaves the centre,
+// violet arrives at it, green runs both ways. Under the colour-blind scale the same
+// three become orange, blue and green, which separate without relying on red and green.
+function dirColour(m){
+  if(state.cbsafe)return m===3?'#009e73':m===2?'#e69f00':'#56b4e9';
+  return m===3?'hsl(144,62%,56%)':m===2?'hsl(8,88%,64%)':'hsl(268,72%,70%)';
+}
 function starColour(F,i,sc){
   const q=state.sfQuery;
-  if(q==='testament')return testamentColour(CHAPTER_OF_VERSE[F.nodes[i].v]);
-  if(q==='mutual'){
-    if(i===0)return css('--ink');
-    const m=F.mutual[i];
-    return m===3?(state.cbsafe?'#009e73':css('--scarlet'))
-      :m===2?(state.cbsafe?'#e69f00':css('--gold'))
-      :(state.cbsafe?'#0072b2':css('--luke'));
-  }
-  return rampColour(sc.max?Math.min(1,sc.val[i]/sc.max):0,true);
+  if(q==='testament')return BOOK_OF_VERSE[F.nodes[i].v]>=NT
+    ?(state.cbsafe?SKY_NT_CB:SKY_NT):(state.cbsafe?SKY_OT_CB:SKY_OT);
+  if(q==='mutual')return i===0?'#ffffff':dirColour(F.mutual[i]);
+  return rampColour(sc.max?Math.min(1,sc.val[i]/sc.max):0,true,true);
+}
+// A link's colour. Normally the ring it belongs to, fading outward; when the question
+// is which way the links run, the link's own direction instead.
+function linkHue(F,e){
+  if(state.sfQuery==='mutual')return dirColour(e.in&&e.out?3:e.out?2:1);
+  return rampColour(1-Math.min(1,(e.hop-0.5)/Math.max(1,F.depth)),true,true);
 }
 // Which way the links at each star ran, for the question that asks it: 1 the centre
 // side points at it, 2 it points back, 3 both. Worked out once per field.
@@ -1529,7 +1588,11 @@ function starMutual(F){
 // The field as it stands: rebuilt only when the question of which stars belong in it
 // changes, so changing what the colour means, or dragging, leaves the arrangement
 // exactly where it was.
-let SF=null,SF_RAF=0,SF_DRAG=null,SF_PAN=null,SF_DEFAULT=null;
+let SF=null,SF_RAF=0,SF_DRAG=null,SF_TURN=null,SF_DEFAULT=null;
+// Where the camera is pointing, kept outside the field so a new hub inherits it.
+const SF_VIEWPOINT={yaw:0.5,pitch:-0.22};
+// Where you have been. Clicking a star travels to it, so there has to be a way back.
+let SF_HIST=[],SF_HPOS=-1;
 function starDefault(){
   if(SF_DEFAULT!==null)return SF_DEFAULT;
   const b=BOOKS.find(x=>x.code==='Isa');
@@ -1545,103 +1608,231 @@ function starField(){
   if(SF&&SF.centre===c&&SF.depth===d&&SF.branch===b&&SF.dir===state.sfDir)return SF;
   SF=buildField(c,d,b,state.sfDir);
   SF.mutual=starMutual(SF);
-  SF.scale=1;SF.ox=0;SF.oy=0;
+  // The camera is carried over from the field before it, so moving the hub does not
+  // also throw away the angle you had got the field to.
+  const was=SF_VIEWPOINT;
+  SF.yaw=was.yaw;SF.pitch=was.pitch;SF.ox=0;SF.oy=0;SF.R3=0;
   fieldSeed(SF);
   // A few dozen steps before the first frame, so the field opens as an arrangement
   // rather than as a starburst that then collapses while you watch.
   for(let k=0;k<70;k++)fieldStep(SF);
   return SF;
 }
-// Everything is laid out around nothing in particular and then fitted to the window,
-// so a field of four stars and a field of four hundred both fill it.
-function starFit(F){
-  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+// The camera. The field is turned rather than the camera flown, which is the same
+// thing and far easier to reason about: yaw and pitch rotate every point, then one
+// perspective divide shrinks what is further away. The focal length and the camera's
+// distance are both set from the size of the cloud, so a field of four stars and a
+// field of four hundred are framed the same way and the amount of perspective does not
+// depend on how much there is to look at.
+function starCamera(F){
+  let R=1;
   for(const nd of F.nodes){
-    if(nd.x<x0)x0=nd.x;if(nd.x>x1)x1=nd.x;
-    if(nd.y<y0)y0=nd.y;if(nd.y>y1)y1=nd.y;
+    const d=Math.sqrt(nd.x*nd.x+nd.y*nd.y+nd.z*nd.z);
+    if(d>R)R=d;
   }
-  const pad=46,bw=Math.max(1,x1-x0),bh=Math.max(1,y1-y0);
-  const want=Math.max(0.18,Math.min(1.7,Math.min((W-pad*2)/bw,(H-pad*2)/bh)));
-  if(!F.fitted){F.scale=want;F.fitted=true}
-  else F.scale+=(want-F.scale)*0.12;
-  F.fx=W/2-((x0+x1)/2)*F.scale;
-  F.fy=H/2-((y0+y1)/2)*F.scale;
+  if(!F.R3)F.R3=R;                 // the first frame arrives, it does not creep up on it
+  else F.R3+=(R-F.R3)*0.1;         // after that it eases, so a rebuild does not snap
+  const RR=F.R3;
+  const f=1.9*RR,D=2.6*RR;
+  // How far from the middle of the picture the cloud can possibly reach. A point at
+  // angle t off the camera axis lands at R*sin(t)*f/(f+D+R*cos(t)), and which t is
+  // worst depends on how much perspective there is, so it is found by looking rather
+  // than by assuming it is the equator. Sampling the half-turn is exact enough and
+  // costs nothing, and it is the same answer whichever way the field is turned - so
+  // the frame holds still while you rotate it.
+  let worst=0;
+  for(let n=0;n<=36;n++){
+    const t=n/36*Math.PI;
+    const r=Math.sin(t)*f/Math.max(1,f+D+RR*Math.cos(t));
+    if(r>worst)worst=r;
+  }
+  const half=Math.min(W,H)/2-34;
+  F.cam={f:f,D:D,mid:f/(f+D),zoom:Math.max(0.05,half/Math.max(0.001,RR*worst))};
 }
-const starX=(F,nd)=>nd.x*F.scale+F.fx+F.ox;
-const starY=(F,nd)=>nd.y*F.scale+F.fy+F.oy;
-
+// One point, turned and projected. Returns screen x and y, the perspective factor k,
+// and how far back it ended up, which is what the fog is read from.
+function starProject(F,x,y,z){
+  const cy=Math.cos(F.yaw),sy=Math.sin(F.yaw);
+  const x1=x*cy-z*sy, z1=x*sy+z*cy;
+  const cp=Math.cos(F.pitch),sp=Math.sin(F.pitch);
+  const y2=y*cp-z1*sp, z2=y*sp+z1*cp;
+  const c=F.cam,k=c.f/Math.max(1,c.f+c.D+z2);
+  return {x:W/2+x1*k*c.zoom+F.ox, y:H/2+y2*k*c.zoom+F.oy, k:k, depth:z2};
+}
+// A thin shell of dust, far behind everything, turned with the field. It carries no
+// data and says so by being unreachable and unlabelled; what it does is give the eye
+// something to measure the rotation against, so turning the field reads as turning
+// rather than as the links rearranging themselves.
+let SF_DUST=null;
+function starDust(){
+  if(SF_DUST)return SF_DUST;
+  SF_DUST=[];
+  // A fixed sequence rather than Math.random, so the sky is the same sky every time
+  // the page is opened and a saved image can be reproduced.
+  let s=20261129;
+  const rnd=()=>{s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff};
+  for(let i=0;i<260;i++){
+    const u=spherePoint(i,260,rnd()*3);
+    const r=1.55+rnd()*0.9;
+    SF_DUST.push([u[0]*r,u[1]*r,u[2]*r,0.25+rnd()*0.6]);
+  }
+  return SF_DUST;
+}
+// The sky. Dark whatever the page is, because a starfield on paper is a diagram and a
+// starfield on a night sky is a starfield - and because the colours that separate four
+// rings at a glance are the ones that need something dark to sit on.
+const SKY='#0b1020', SKY_EDGE='#05070f';
 function drawStarfield(c){
-  const F=starField(),sc=starScalar(F),dark=isDark();
-  starFit(F);
+  const F=starField(),sc=starScalar(F);
+  starCamera(F);
   const held=state.lockedVerse!=null&&F.idx.has(state.lockedVerse)?F.idx.get(state.lockedVerse):-1;
   const hov=state.hoverVerse!=null&&F.idx.has(state.hoverVerse)?F.idx.get(state.hoverVerse):-1;
-  const pick=held>=0?held:hov;
-  // Which stars are on the picked star's own links, so holding one can quiet the rest.
+  const pick=hov>=0?hov:held;
+  c.save();
+  // The sky, with a little light where the centre is.
+  const g=c.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*0.72);
+  g.addColorStop(0,SKY);g.addColorStop(1,SKY_EDGE);
+  c.fillStyle=g;c.fillRect(0,0,W,H);
+  // Dust, drawn first and faintest.
+  const RR=(F.R3||200);
+  c.fillStyle='#ffffff';
+  for(const d of starDust()){
+    const p=starProject(F,d[0]*RR,d[1]*RR,d[2]*RR);
+    if(p.x<-20||p.x>W+20||p.y<-20||p.y>H+20)continue;
+    c.globalAlpha=0.05+0.11*d[3]*p.k/F.cam.mid;
+    const r=0.5+0.9*d[3]*(p.k/F.cam.mid);
+    c.fillRect(p.x,p.y,r,r);
+  }
+  c.globalAlpha=1;
+  // Project every star once, then work from the projection.
+  for(let i=0;i<F.nodes.length;i++){
+    const nd=F.nodes[i],p=starProject(F,nd.x,nd.y,nd.z);
+    nd.sx=p.x;nd.sy=p.y;nd.k=p.k;
+    nd.fog=Math.max(0,Math.min(1,(p.depth+RR)/(2*RR)));   // 0 nearest, 1 furthest
+  }
+  // Which stars share a link with the one being pointed at, so the rest can stand back.
   let near=null;
   if(pick>=0){
     near=new Set([pick]);
     for(const e of F.edges){if(e.a===pick)near.add(e.b);if(e.b===pick)near.add(e.a)}
   }
-  c.save();
   c.lineCap='round';
-  // The links first, under everything. A well-voted link is drawn heavier: the line
-  // weight is the community's confidence in the tie, nothing more.
-  for(const e of F.edges){
-    const p=F.nodes[e.a],q=F.nodes[e.b];
+  // The links, furthest first so nearer ones lie on top.
+  const order=F.edges.map((e,i)=>i)
+    .sort((i,j)=>(F.nodes[F.edges[j].a].fog+F.nodes[F.edges[j].b].fog)
+                -(F.nodes[F.edges[i].a].fog+F.nodes[F.edges[i].b].fog));
+  for(const ei of order){
+    const e=F.edges[ei],p=F.nodes[e.a],q=F.nodes[e.b];
     const on=!near||(near.has(e.a)&&near.has(e.b));
-    // Links fade outward with the stars they join, so the first ring is read first.
-    const fade=Math.pow(0.72,e.hop-1);
-    c.globalAlpha=(on?(dark?0.52:0.44):(dark?0.1:0.08))*(on?fade:1);
-    c.lineWidth=Math.max(0.5,Math.min(2.6,0.5+Math.min(26,Math.max(0,e.vote))/11))*(on?1:0.7);
-    c.strokeStyle=on?rampColour(1-Math.min(1,(e.hop-0.5)/Math.max(1,F.depth)),true):css('--faint');
+    const fog=(p.fog+q.fog)/2;
+    const fade=Math.pow(0.74,e.hop-1)*(1-0.62*fog);
+    c.globalAlpha=on?Math.max(0.1,0.66*fade):0.17;
+    c.lineWidth=Math.max(0.45,Math.min(2.8,0.5+Math.min(26,Math.max(0,e.vote))/11))
+      *(on?1:0.7)*(0.7+0.6*(1-fog));
+    c.strokeStyle=on?linkHue(F,e):'#4a5570';
     c.beginPath();
-    const x1=starX(F,p),y1=starY(F,p),x2=starX(F,q),y2=starY(F,q);
-    // A shallow bow rather than a straight line, so two stars joined both ways and two
-    // joined once do not draw the same single stroke.
-    const mx=(x1+x2)/2,my=(y1+y2)/2,dx=x2-x1,dy=y2-y1;
-    const k=e.in&&e.out?0.16:0.07;
-    c.moveTo(x1,y1);c.quadraticCurveTo(mx-dy*k,my+dx*k,x2,y2);
+    const mx=(p.sx+q.sx)/2,my=(p.sy+q.sy)/2,dx=q.sx-p.sx,dy=q.sy-p.sy;
+    const bow=e.in&&e.out?0.15:0.06;
+    c.moveTo(p.sx,p.sy);c.quadraticCurveTo(mx-dy*bow,my+dx*bow,q.sx,q.sy);
     c.stroke();
   }
-  // Then the stars. Size is how many links the verse has in the whole Bible, not how
-  // many are drawn here, so a hub still looks like a hub out at the rim.
-  const g=verseGraph();
-  c.globalAlpha=1;
-  for(let i=0;i<F.nodes.length;i++){
+  // The stars, furthest first for the same reason. Size is how many links the verse
+  // has in the whole Bible, not how many are drawn here, so a hub still looks like a
+  // hub out at the rim; perspective then shrinks it by how far back it stands.
+  const vg=verseGraph();
+  const byDepth=F.nodes.map((nd,i)=>i).sort((i,j)=>F.nodes[j].fog-F.nodes[i].fog);
+  for(const i of byDepth){
     const nd=F.nodes[i];
-    const x=starX(F,nd),y=starY(F,nd);
-    const deg=g.deg[nd.v];
-    const r=i===0?8.5:Math.max(2.6,Math.min(8,2.4+Math.sqrt(deg)*0.5));
-    nd.r=r;nd.sx=x;nd.sy=y;
+    const deg=vg.deg[nd.v];
+    const base=i===0?13:Math.max(2.4,Math.min(8,2.4+Math.sqrt(deg)*0.5));
+    const r=Math.max(1,base*(nd.k/F.cam.mid));
+    nd.r=r;
     const on=!near||near.has(i);
-    c.globalAlpha=on?1:0.22;
-    c.beginPath();c.arc(x,y,r,0,7);
-    c.fillStyle=starColour(F,i,sc);c.fill();
-    if(i===0||i===pick){
-      c.lineWidth=2;c.strokeStyle=css('--ink');c.stroke();
-    }else if(r>4){
-      c.lineWidth=0.8;c.strokeStyle=dark?'rgba(0,0,0,.45)':'rgba(255,255,255,.65)';c.stroke();
+    const col=starColour(F,i,sc);
+    c.globalAlpha=(on?1:0.5)*(1-0.5*nd.fog);
+    // A little bloom on the near ones, which is what makes them read as lights rather
+    // than as dots. It costs one extra arc each and only on what is close.
+    if(nd.fog<0.5&&(i===0||r>3.2)){
+      c.globalAlpha*=(i===0?0.5:0.26)*(1-nd.fog);
+      c.beginPath();c.arc(nd.sx,nd.sy,r*(i===0?2.4:1.85),0,7);c.fillStyle=col;c.fill();
+      c.globalAlpha=(on?1:0.5)*(1-0.5*nd.fog);
     }
+    c.beginPath();c.arc(nd.sx,nd.sy,r,0,7);
+    c.fillStyle=col;c.fill();
+    if(i===0||i===pick){c.lineWidth=1.8;c.strokeStyle='#ffffff';c.globalAlpha=0.9;c.stroke()}
   }
-  // Names, for the ones a name helps: the centre, whatever is being pointed at, and
-  // the first ring when the first ring is small enough to read.
+  // What hovering reveals: where this star would take you next. Its strongest links
+  // that are not already in the field are drawn as short spokes with the verse named,
+  // so the next move is visible before it is made rather than after.
+  if(pick>=0)drawOnward(c,F,pick);
+  // Names, for the ones a name helps.
   c.globalAlpha=1;c.textAlign='center';c.textBaseline='bottom';
   const labelled=new Set([0]);
   if(pick>=0)labelled.add(pick);
+  if(held>=0)labelled.add(held);
   if(F.nodes.length<=46)for(let i=0;i<F.nodes.length;i++)if(F.nodes[i].hop===1)labelled.add(i);
-  for(const i of labelled){
+  const taken=[];
+  const first=[...labelled].sort((a,b)=>(a===0?-2:a===pick?-1:F.nodes[a].fog)
+                                       -(b===0?-2:b===pick?-1:F.nodes[b].fog));
+  for(const i of first){
     const nd=F.nodes[i];
+    if(nd.sx<-60||nd.sx>W+60)continue;
     const t=verseLabel(nd.v);
     c.font=(i===0?'700 12px ':'600 10.5px ')+css('--sans');
     const w=c.measureText(t).width;
-    c.globalAlpha=dark?0.82:0.88;
-    c.fillStyle=css('--panel');
-    c.fillRect(nd.sx-w/2-4,nd.sy-nd.r-15,w+8,14);
-    c.globalAlpha=1;c.fillStyle=css('--ink');
+    const box=[nd.sx-w/2-4,nd.sy-nd.r-15,w+8,14];
+    const clash=taken.some(b=>box[0]<b[0]+b[2]&&box[0]+box[2]>b[0]&&box[1]<b[1]+b[3]&&box[1]+box[3]>b[1]);
+    if(clash&&i!==0&&i!==pick)continue;
+    taken.push(box);
+    c.globalAlpha=i===0||i===pick?0.92:Math.max(0.3,0.86*(1-nd.fog));
+    c.fillStyle='#0b1020';
+    c.fillRect(box[0],box[1],box[2],box[3]);
+    c.globalAlpha=i===0||i===pick?1:Math.max(0.42,1-nd.fog);
+    c.fillStyle='#eef2ff';
     c.fillText(t,nd.sx,nd.sy-nd.r-3);
   }
   c.restore();
 }
+// The links a star has that the field does not yet show. Drawn as stubs pointing away
+// from it, strongest first, each one named: this is the navigation, in that clicking
+// the star moves the field there and these say what you would find.
+function drawOnward(c,F,i){
+  const nd=F.nodes[i],d=verseDirected(),v=nd.v;
+  const cand=new Map();
+  const note=(w,vt)=>{
+    if(w===v||F.idx.has(w))return;
+    const e=cand.get(w);
+    if(!e||vt>e)cand.set(w,vt);
+  };
+  if(state.sfDir!=='in')for(let p=d.outOff[v];p<d.outOff[v+1];p++)note(d.outNbr[p],d.outVote[p]);
+  if(state.sfDir!=='out')for(let p=d.inOff[v];p<d.inOff[v+1];p++)note(d.inNbr[p],d.inVote[p]);
+  const list=[...cand.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5);
+  if(!list.length)return;
+  const away=Math.atan2(nd.sy-H/2,nd.sx-W/2);
+  c.save();c.textAlign='left';c.textBaseline='middle';
+  c.font='600 9.5px '+css('--sans');
+  list.forEach((entry,n)=>{
+    const a=away+(n-(list.length-1)/2)*0.52;
+    // Staggered lengths as well as angles, so five names fan out rather than stack up.
+    const len=30+nd.r*2+(n%2)*16;
+    const x1=nd.sx+Math.cos(a)*(nd.r+2),y1=nd.sy+Math.sin(a)*(nd.r+2);
+    const x2=nd.sx+Math.cos(a)*(nd.r+len),y2=nd.sy+Math.sin(a)*(nd.r+len);
+    c.globalAlpha=0.5;c.strokeStyle='#8fa3c8';c.lineWidth=1;
+    c.setLineDash([3,3]);
+    c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();
+    c.setLineDash([]);
+    const t=verseLabel(entry[0]);
+    const flip=Math.cos(a)<0;
+    const w=c.measureText(t).width;
+    const tx=flip?x2-w-3:x2+3;
+    c.globalAlpha=0.86;c.fillStyle='#0b1020';
+    c.fillRect(tx-3,y2-7,w+6,14);
+    c.globalAlpha=1;c.fillStyle='#b9c7e6';
+    c.fillText(t,tx,y2);
+  });
+  c.restore();
+}
+
 // The nearest star to the pointer, within reach of it. Reach grows with the star, so a
 // big one is easy to hit and a small one still has a usable target around it.
 function starAt(px,py){
@@ -1657,20 +1848,55 @@ function starAt(px,py){
 }
 // The field only animates while it is still moving. Once it has settled the loop stops
 // by itself, and a drag or a rebuild starts it again - so an idle tab is idle.
+// A slow turn, which is what makes a still picture read as a field with depth: one
+// frame of it tells you nothing, a second of it tells you which stars are in front.
+// It is off where the reader has asked for less motion, and stops the moment the field
+// is touched, because a picture that moves while you are trying to point at something
+// is no longer a picture you can point at.
+let SF_DRIFT=!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+let SF_IDLE=0;
 function starTick(){
   SF_RAF=0;
   if(state.view!=='star')return;
   const moving=SF?fieldStep(SF):false;
+  let turning=false;
+  if(SF&&SF_DRIFT&&SF_DRAG===null&&SF_TURN===null&&state.hoverVerse===null){
+    SF_IDLE++;
+    if(SF_IDLE>30){SF.yaw+=0.0016;SF_VIEWPOINT.yaw=SF.yaw;turning=true}
+  }else SF_IDLE=0;
   paint();
-  if(moving||SF_DRAG!==null)SF_RAF=requestAnimationFrame(starTick);
+  if(moving||turning||SF_DRAG!==null||SF_TURN!==null)SF_RAF=requestAnimationFrame(starTick);
 }
 function starWake(){
   if(SF)SF.alpha=Math.max(SF.alpha,0.55);
   if(!SF_RAF&&state.view==='star')SF_RAF=requestAnimationFrame(starTick);
 }
-function setStar(v){
+// Travelling. Clicking a star makes it the hub, which is a move you want to undo, so
+// every hub is kept in order and Back and Forward walk the list. Arriving somewhere new
+// cuts off whatever was ahead, the way a browser does.
+function setStar(v,push){
+  if(push!==false){
+    if(SF_HIST[SF_HPOS]!==v){
+      SF_HIST=SF_HIST.slice(0,SF_HPOS+1);
+      SF_HIST.push(v);SF_HPOS=SF_HIST.length-1;
+      if(SF_HIST.length>60){SF_HIST.shift();SF_HPOS--}
+    }
+  }
   state.star=v;state.lockedVerse=v;state.locked=CHAPTER_OF_VERSE[v];
-  SF=null;renderBase();caption();describe();
+  SF=null;renderBase();caption();describe();navButtons();
+}
+function starGo(step){
+  const to=SF_HPOS+step;
+  if(to<0||to>=SF_HIST.length)return;
+  SF_HPOS=to;setStar(SF_HIST[to],false);
+}
+function navButtons(){
+  const b=document.getElementById('sfBack'),f=document.getElementById('sfFwd');
+  if(!b||!f)return;
+  b.disabled=SF_HPOS<=0;
+  f.disabled=SF_HPOS<0||SF_HPOS>=SF_HIST.length-1;
+  b.title=b.disabled?'Nowhere to go back to':'Back to '+verseLabel(SF_HIST[SF_HPOS-1]);
+  f.title=f.disabled?'Nowhere to go forward to':'Forward to '+verseLabel(SF_HIST[SF_HPOS+1]);
 }
 
 function starCaption(){
@@ -1684,6 +1910,7 @@ function starCaption(){
     +fmt(F.edges.length)+' link'+(F.edges.length===1?'':'s')+' between them. ';
   if(F.dropped)s+=fmt(F.dropped)+' further link'+(F.dropped===1?' was':'s were')
     +' left out to keep the field readable — the strongest are kept, by vote. ';
+  s+='Depth is real: a star nearer the front is drawn larger and brighter. ';
   s+={
     hops:'Colour is how many links from the centre a verse is.',
     shared:'Colour is how much of its own informative vocabulary a verse holds in common with the centre, by Strong number. Shared wording, not shared meaning.',
@@ -1700,21 +1927,22 @@ function starLegend(){
   const add=(t,c)=>{const sp=document.createElement('span');sp.innerHTML='<i style="background:'+c+'"></i>'+t;el.appendChild(sp)};
   const q=state.sfQuery;
   if(q==='testament'){
-    add('Old Testament',testamentColour(0));add('New Testament',testamentColour(BOOKS[NT].first));return;
+    add('Old Testament',state.cbsafe?SKY_OT_CB:SKY_OT);
+    add('New Testament',state.cbsafe?SKY_NT_CB:SKY_NT);return;
   }
   if(q==='mutual'){
-    add('pointed at from the centre side',state.cbsafe?'#0072b2':css('--luke'));
-    add('points back',state.cbsafe?'#e69f00':css('--gold'));
-    add('both ways',state.cbsafe?'#009e73':css('--scarlet'));return;
+    add('away from the centre',dirColour(2));
+    add('back toward it',dirColour(1));
+    add('both ways',dirColour(3));return;
   }
   if(q==='hops'){
     const F=SF;const d=F?F.depth:2;
-    add('the centre',rampColour(1,true));
-    for(let h=1;h<=d;h++)add(h+(h===1?' link out':' links out'),rampColour(1-h/d,true));
+    add('the centre',rampColour(1,true,true));
+    for(let h=1;h<=d;h++)add(h+(h===1?' link out':' links out'),rampColour(1-h/d,true,true));
     return;
   }
   const ramp=document.createElement('div');ramp.className='ramp';
-  ramp.style.background='linear-gradient(90deg,'+[0,.25,.5,.75,1].map(t=>rampColour(t,true)).join(',')+')';
+  ramp.style.background='linear-gradient(90deg,'+[0,.25,.5,.75,1].map(t=>rampColour(t,true,true)).join(',')+')';
   const a=document.createElement('span'),b=document.createElement('span');
   a.textContent=q==='shared'?'nothing in common':q==='distance'?'alongside it':'least';
   b.textContent=q==='shared'?'most in common':q==='distance'?'across the Bible':'most';
@@ -1750,7 +1978,9 @@ function describeStar(eyebrow,title,sub,list){
       default:return '';
     }
   })();
-  sub.textContent=(reading?reading+'. ':'')+(TEXT[picked]||'');
+  sub.textContent=reading?reading+'.':'';
+  const vs=document.getElementById('p-verse');
+  if(vs){vs.textContent=TEXT[picked]||'';vs.hidden=!TEXT[picked]}
   // Making a star the new centre is the one thing that redraws the field, so it is a
   // button and not a click: a click selects, which is cheap and reversible.
   if(picked!==F.centre){
@@ -2587,9 +2817,7 @@ function nextStep(){
   if(state.view==='arc')
     return 'Next: click an arc to read both ends'+(shut?', or open Adjust to arrange the books by date rather than by binding.':', or choose Canon for one cell per verse rather than per chapter.');
   if(state.view==='star')
-    return state.lockedVerse!=null&&state.lockedVerse!==state.star
-      ? 'Next: the panel can put the verse you are holding at the centre, and the field will rebuild around it.'
-      : 'Next: take hold of a star and pull it — the rest follow. Or change the Question to recolour the same arrangement.';
+    return 'Next: drag the sky to turn the field, point at a star to see where it would take you, click it to go there — and ← to come back.';
   return '';
 }
 function stripCaption(){
@@ -2891,34 +3119,60 @@ function select(ci){
 // tied to it is dragged along by the springs, which is the whole point: you pull one
 // verse and find out what follows it. Dragging the empty sky moves the field instead, so
 // a corner of it can be brought into the middle without disturbing the arrangement.
+// Turning a point back into the field's own coordinates: the rotation undone in the
+// reverse order it was applied, at whatever depth the star already had. So a dragged
+// star stays at its own distance and slides across the plane it is standing on, rather
+// than being flattened onto the screen the moment it is touched.
+function starUnproject(F,px,py,depth){
+  const c=F.cam,k=c.f/Math.max(1,c.f+c.D+depth);
+  const x1=(px-W/2-F.ox)/(k*c.zoom), y2=(py-H/2-F.oy)/(k*c.zoom);
+  const cp=Math.cos(F.pitch),sp=Math.sin(F.pitch);
+  const y=y2*cp+depth*sp, z1=-y2*sp+depth*cp;
+  const cy=Math.cos(F.yaw),sy=Math.sin(F.yaw);
+  return {x:x1*cy+z1*sy, y:y, z:-x1*sy+z1*cy};
+}
 canvas.addEventListener('pointerdown',e=>{
   if(state.view!=='star')return;
   const r=canvas.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
   const i=starAt(px,py);
   if(i!==null&&SF){
-    SF_DRAG=i;SF.nodes[i].held=true;
+    const nd=SF.nodes[i];
+    // A mouse has already shown this verse in the panel by hovering it, so a click can
+    // travel. A finger has not, so the first tap reads and only a second one moves the
+    // field - otherwise a phone could never look at a verse without leaving it.
+    SF.tapRead=e.pointerType==='touch'&&state.lockedVerse!==nd.v;
+    SF_DRAG=i;nd.held=true;
+    // The depth it was at when it was grabbed, held for as long as it is held.
+    const pr=starProject(SF,nd.x,nd.y,nd.z);
+    SF.dragDepth=pr.depth;SF.dragged=false;
     canvas.setPointerCapture(e.pointerId);
-    SF.dragged=false;
     starWake();
   }else{
-    SF_PAN={x:px,y:py,ox:SF?SF.ox:0,oy:SF?SF.oy:0};
+    SF_TURN={x:px,y:py,yaw:SF?SF.yaw:0,pitch:SF?SF.pitch:0};
     canvas.setPointerCapture(e.pointerId);
+    canvas.style.cursor='grabbing';
   }
 });
 canvas.addEventListener('pointerup',e=>{
   if(state.view!=='star')return;
   if(SF_DRAG!==null&&SF){
     SF.nodes[SF_DRAG].held=false;
-    // A press that never moved is a click on that star, not a drag of it.
+    // A press that never moved is a click, and a click travels: the star becomes the
+    // hub and the field is rebuilt around it. Back undoes it.
     if(!SF.dragged){
       const v=SF.nodes[SF_DRAG].v;
-      const off=v===state.lockedVerse;
-      state.lockedVerse=off?null:v;state.locked=off?null:CHAPTER_OF_VERSE[v];
-      describe();
+      SF_DRAG=null;
+      if(SF.tapRead){
+        state.lockedVerse=v;state.locked=CHAPTER_OF_VERSE[v];
+        state.hoverVerse=v;paint();describe();
+        try{canvas.releasePointerCapture(e.pointerId)}catch(err){}
+        return;
+      }
+      if(v!==SF.centre){setStar(v);try{canvas.releasePointerCapture(e.pointerId)}catch(err){}return}
     }
     SF_DRAG=null;starWake();
   }
-  SF_PAN=null;
+  SF_TURN=null;canvas.style.cursor='';
   try{canvas.releasePointerCapture(e.pointerId)}catch(err){}
 });
 canvas.addEventListener('pointermove',e=>{
@@ -2927,19 +3181,22 @@ canvas.addEventListener('pointermove',e=>{
     const px=e.clientX-r.left,py=e.clientY-r.top;
     if(SF_DRAG!==null&&SF){
       const nd=SF.nodes[SF_DRAG];
-      nd.x=(px-SF.fx-SF.ox)/SF.scale;nd.y=(py-SF.fy-SF.oy)/SF.scale;
+      const w=starUnproject(SF,px,py,SF.dragDepth);
+      nd.x=w.x;nd.y=w.y;nd.z=w.z;
       SF.dragged=true;starWake();return;
     }
-    if(SF_PAN&&SF){
-      SF.ox=SF_PAN.ox+(px-SF_PAN.x);SF.oy=SF_PAN.oy+(py-SF_PAN.y);
+    if(SF_TURN&&SF){
+      SF.yaw=SF_TURN.yaw+(px-SF_TURN.x)*0.006;
+      SF.pitch=Math.max(-1.3,Math.min(1.3,SF_TURN.pitch+(py-SF_TURN.y)*0.006));
+      SF_VIEWPOINT.yaw=SF.yaw;SF_VIEWPOINT.pitch=SF.pitch;
       paint();return;
     }
     const i=starAt(px,py);
     const v=i===null?null:SF.nodes[i].v;
-    canvas.style.cursor=i===null?'':'grab';
+    canvas.style.cursor=i===null?'grab':'pointer';
     if(v!==state.hoverVerse){
       state.hoverVerse=v;state.hover=v===null?null:CHAPTER_OF_VERSE[v];
-      paint();describe();
+      SF_IDLE=0;paint();describe();
     }
     return;
   }
@@ -2953,7 +3210,7 @@ canvas.addEventListener('pointermove',e=>{
 });
 canvas.addEventListener('pointerleave',()=>{
   if(state.view==='star'){
-    if(SF_DRAG===null&&SF_PAN===null&&state.hoverVerse!==null){
+    if(SF_DRAG===null&&SF_TURN===null&&state.hoverVerse!==null){
       state.hoverVerse=null;state.hover=null;paint();describe();
     }
     return;
@@ -3054,6 +3311,8 @@ function describe(){
   const eyebrow=document.getElementById('p-eyebrow'),title=document.getElementById('p-title'),
         sub=document.getElementById('p-sub'),list=document.getElementById('p-list');
   list.innerHTML='';
+  const vsEl=document.getElementById('p-verse');
+  if(vsEl&&state.view!=='star'){vsEl.hidden=true;vsEl.textContent=''}
   if(state.view==='star')return describeStar(eyebrow,title,sub,list);
   if(state.view==='strip')return describeStrip(eyebrow,title,sub,list);
   if(focus===null||focus===undefined){
@@ -3550,7 +3809,58 @@ const EXTRA={Gen:'gn ge',Exod:'ex exo',Lev:'lv',Num:'nm',Deut:'dt',Josh:'jos',Ju
 const ALIASES=BOOKS.map((b,bi)=>({bi,keys:[norm(b.name),norm(shortName(b.name)),norm(b.code)]
   .concat((EXTRA[b.code]||'').split(' ').filter(Boolean).map(x=>x.toLowerCase().replace(/[^a-z0-9]+/g,'')))}));
 const totalsByChapter=(()=>{const m=new Map();for(const l of LINKS){m.set(l[0],(m.get(l[0])||0)+l[2]);m.set(l[1],(m.get(l[1])||0)+l[2])}return m})();
+// The starfield is asked about a verse, so the same box offers verses while it is up.
+// Typed loosely, because nobody types references the same way twice: "John 3:16",
+// "jn 3 16", "jn3.16" and "john 3" all arrive here, and so does a phrase in quotes or
+// a few words of the verse itself, which is how you find a verse you can hear but
+// cannot cite. The book is matched with the aliases the rest of the search already
+// uses; a chapter without a verse offers the opening of it.
+function verseLookup(query){
+  const text=query.trim();
+  if(!text)return [];
+  const m=text.match(/^(.*?)[\s.]*(\d+)?\s*[:.v]?\s*(\d+)?\s*$/);
+  const namePart=norm(m&&m[1]?m[1]:text);
+  const rawName=(m&&m[1]?m[1]:text).toLowerCase().replace(/[^a-z0-9]+/g,'');
+  const ch=m&&m[2]?+m[2]:null, vs=m&&m[3]?+m[3]:null;
+  const out=[];
+  const push=v=>{
+    if(v<0||v>=VCOUNT)return;
+    if(out.some(o=>o.v===v))return;
+    out.push({kind:'verse',v:v,text:verseLabel(v),n:verseGraph().deg[v]});
+  };
+  if(namePart||rawName){
+    const score=a=>{
+      const k=a.keys;
+      if(k.some(x=>x===namePart||x===rawName))return 0;
+      if(k.some(x=>x.startsWith(namePart)||(rawName&&x.startsWith(rawName))))return 1;
+      if(k.some(x=>x.includes(namePart)||(rawName&&x.includes(rawName))))return 2;
+      return 9;
+    };
+    const ranked=ALIASES.map(a=>({a,s:score(a)})).filter(x=>x.s<9)
+      .sort((x,y)=>x.s-y.s||x.a.bi-y.a.bi).slice(0,3);
+    for(const {a} of ranked){
+      const b=BOOKS[a.bi];
+      const ci=b.first+Math.max(0,Math.min(b.chapters-1,(ch||1)-1));
+      const len=CHAPTERS[ci];
+      if(vs)push(CHAPTER_START[ci]+Math.max(0,Math.min(len-1,vs-1)));
+      else for(let k=0;k<Math.min(len,ranked.length>1?2:6);k++)push(CHAPTER_START[ci]+k);
+      if(out.length>=8)break;
+    }
+  }
+  // Nothing matched a book, so take it as words of the verse itself.
+  const words=text.toLowerCase().replace(/[^a-z0-9 ]+/g,' ').trim();
+  if(out.length<8&&words.length>=4&&!/^\d+$/.test(words)){
+    if(!normText){
+      normText=new Array(TEXT.length);
+      for(let v=0;v<TEXT.length;v++)normText[v]=' '+textNorm(TEXT[v])+' ';
+    }
+    const needle=' '+textNorm(words);
+    for(let v=0;v<VCOUNT&&out.length<8;v++)if(normText[v].indexOf(needle)>=0)push(v);
+  }
+  return out.slice(0,8);
+}
 function lookup(query){
+  if(state.view==='star')return verseLookup(query);
   const text=query.trim();
   if(!text)return [];
   const m=text.match(/^(.*?)[\s.]*(\d+)?\s*[:.]?\s*(\d+)?\s*$/);
@@ -3609,6 +3919,7 @@ function showResults(){
 }
 function choose(it){
   results.hidden=true;
+  if(it.kind==='verse'){input.value=it.text;setStar(it.v);return}
   input.value=it.kind==='chapter'?it.text:it.label;
   if(it.kind==='chapter'){state.focus=null;chip();renderBase();select(it.ci);caption()}
   else{state.focus={from:it.from,to:it.to,label:it.label};state.locked=null;chip();renderBase();describe();caption()}
@@ -3646,12 +3957,19 @@ function dials(){
   ['optOrder','optColour','optThread','optFlow','optMin','optSection'].forEach(id=>show(id,chap));
   show('optQuery',strip);show('optHeld',strip);show('qSpin',strip);show('fullOpen',strip||star);
   show('optPixels',strip);pixelsDial();
-  ['optSfQuery','optSfDir','optSfDepth','optSfBranch'].forEach(id=>show(id,star));
+  ['optSfQuery','optSfDir','optSfDepth','optSfBranch','optSfDrift','optSfNav'].forEach(id=>show(id,star));
   if(star){
     const g=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v};
     g('sfQuery',state.sfQuery);g('sfDir',state.sfDir);
     g('sfDepth',String(state.sfDepth));g('sfBranch',String(state.sfBranch));
+    const dr=document.getElementById('sfDrift');if(dr)dr.checked=SF_DRIFT;
+    if(SF_HPOS<0&&state.star!=null){SF_HIST=[state.star];SF_HPOS=0}
+    navButtons();
   }
+  document.body.classList.toggle('starfield',star);
+  const ph=document.getElementById('q');
+  if(ph)ph.placeholder=star?'Go to a verse \u2014 John 3:16, Ps 22, “light of the world”'
+    :'Search \u2014 Isaiah 53, Ps 22, the Prophets, Paul';
   const hv=document.getElementById('held');if(hv)hv.value=state.held;
   scaleDial();        // the scale belongs to every view, so it is never taken away
   const chips=document.getElementById('chipslot');   // the focus chip, which neither verse view uses
@@ -3707,6 +4025,11 @@ document.getElementById('sfQuery').addEventListener('change',e=>{
   // Only the colour changes, so the field is left exactly where it stands: you are
   // reading a second answer off an arrangement you have already got your bearings in.
   state.sfQuery=e.target.value;paint();legend();caption();describe();
+});
+document.getElementById('sfBack').addEventListener('click',()=>starGo(-1));
+document.getElementById('sfFwd').addEventListener('click',()=>starGo(1));
+document.getElementById('sfDrift').addEventListener('change',e=>{
+  SF_DRIFT=e.target.checked;SF_IDLE=0;if(SF_DRIFT)starWake();
 });
 ['sfDir','sfDepth','sfBranch'].forEach(id=>document.getElementById(id).addEventListener('change',e=>{
   if(id==='sfDir')state.sfDir=e.target.value;

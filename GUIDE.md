@@ -145,12 +145,24 @@ its first verse and a verse leaves as its chapter — and a book focused in the
 other views is ringed on the strip.
 
 **Starfield** puts one verse in the middle and draws what it reaches around it:
-the verses it points at and the verses that point at it in a first ring, what
-those reach in a second, a third if you ask for one. The stars push each other
-apart and the links pull them together, so the arrangement is found rather than
-given; take hold of any star and pull, and everything tied to it follows. Drag
-the empty sky to move the whole field. Searching a book moves the centre there,
-and the panel can put whatever you are holding at the centre instead.
+the verses it points at and the verses that point at it in a first shell, what
+those reach in a second, a third if you ask for one. It is a field in three
+dimensions, drawn on a night sky — stars nearer the front are larger and
+brighter, so depth is something you can read. Drag the empty sky to turn the
+field and see round a crowded part of it; take hold of any star and pull, and
+everything tied to it follows. It turns slowly by itself when left alone, which
+"Let it turn" under Adjust stops, and which is off from the start if your
+system asks for less motion.
+
+Point at a star and the panel gives the verse in full, while the drawing fans
+out its strongest links that are *not* in the field yet, each one named — so
+where you would go next is visible before you go. Click it and it becomes the
+centre; **←** and **→** walk back and forward through where you have been.
+
+The search box takes a verse while the starfield is up, typed however you like:
+"John 3:16", "jn 3 16", "jn3.16", "Ps 22", or a few words of the verse itself —
+"light of the world" finds Matthew 5:14, John 8:12 and John 9:5. Choose one and
+it becomes the centre.
 
 Four dials shape it. **Follow** chooses whether to go out along the links, back
 along them, or both. **Reach** is how many links out to go. **Branches** is how
@@ -165,7 +177,9 @@ off a picture you already have your bearings in:
   strip uses, measured against the centre. Shared wording, not shared meaning.
 - *How widely each is held* — how many different books point at the verse.
 - *How busy each verse is* — its link count in the whole Bible, not only here.
-- *Which links come back* — pointed at, pointing back, or both ways.
+- *Which links come back* — and here the rainbow carries direction rather than
+  quantity: red leaves the centre, violet arrives at it, green runs both ways.
+  The links are coloured by their own direction too, not just the stars.
 - *Which testament* — and *How far across the canon* the verse sits from the centre.
 
 A star's size is how many links the verse has in the whole Bible, so a hub still
