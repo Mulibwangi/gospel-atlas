@@ -97,6 +97,17 @@ size a screen cannot draw in one piece is shown as unavailable rather than
 offered and quietly reduced: a canvas has a largest side and a largest area, and
 a phone meets both sooner than a laptop.
 
+**Read aloud** appears in the panel wherever a verse is showing — on Canon and in
+the Starfield, not on the arc or the circle, which hold a chapter rather than a
+verse. It reads from the verse you are holding to the end of its chapter and
+stops there, and the selection moves with the voice, so the drawing follows what
+is being read. Changing view, or hiding the tab, stops it.
+
+The voice is the browser's own, which is already on the machine: no download, no
+network, and it works with the network off, like everything else here. The page
+is written so that a folder of recordings can take its place later without
+anything else changing.
+
 Those dials, and the rest of them, live behind **Adjust**, at the end of the row
 of controls. What stays out in front is what chooses the picture rather than
 adjusts it: the four views, the search, the colour scheme, and on Canon the

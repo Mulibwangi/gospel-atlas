@@ -835,6 +835,7 @@ root.innerHTML=`
         <button class="keep" id="addNote" title="Keep what this panel shows, with the numbers behind it">+ Note</button>
         <button class="keep" id="addMark" title="Keep this view so you can come straight back to it">+ Bookmark</button>
         <button class="keep" id="snapPng" title="Save the drawing as it stands">Save image</button>
+        <button class="keep" id="sayBtn" hidden>Read aloud</button>
       </div>
       <p class="eyebrow" id="p-eyebrow"></p>
       <h2 id="p-title"></h2>
@@ -3343,12 +3344,118 @@ function linkRow({colour,text,count,pair,title,extra}){
   return li;
 }
 
+// ------------------------------------------------------------------- reading aloud
+//
+// There is one switch in all of this. Today the sound comes from the browser's own
+// voice: already on every machine, costs no bytes, needs no network, and is therefore
+// the only kind of sound that can live in a file people email to one another. While
+// VOICE_BASE is empty nothing is ever fetched and the page stays exactly as sealed as
+// it was - connect-src is still none, and no request of any kind leaves it.
+//
+// Point VOICE_BASE at a folder of recordings and the same control plays those instead,
+// one file per verse named by its index. That is where a human reading goes when there
+// is one. The queue, the following along, the stopping - all the same either way. Only
+// where the sound comes from changes, which is the whole reason it is written this way.
+//
+// A hosted folder also needs media-src adding to the page's policy, which is the one
+// deliberate loosening it would take, and it is better made at the moment it is needed
+// than kept open against the day it might be.
+const VOICE_BASE='';
+// AAC in an .m4a plays in every browser there is. Opus is about a third of the size
+// and Safari has been awkward about it in an Ogg container, so the container is worth
+// deciding once, at the point the files are made, rather than discovering later.
+const VOICE_EXT='.m4a';
+
+let VOICE=null,READ_ON=false,READ_AT=null,READ_AUDIO=null;
+// The browser hands over its voices whenever it feels like it, sometimes not until
+// after the first ask, so this is checked each time rather than cached at startup.
+function pickVoice(){
+  if(!('speechSynthesis' in window))return null;
+  if(VOICE&&speechSynthesis.getVoices().includes(VOICE))return VOICE;
+  const all=speechSynthesis.getVoices();
+  if(!all.length)return null;
+  const en=all.filter(v=>/^en(-|_|$)/i.test(v.lang));
+  // A voice that lives on the machine keeps working with the network off, which is
+  // the point of the whole file, so it wins over a better-sounding remote one.
+  VOICE=en.find(v=>v.localService&&/^en-GB/i.test(v.lang))
+     ||en.find(v=>v.localService)||en[0]||all[0];
+  return VOICE;
+}
+// One verse, read. The callback fires when it has finished, or when it has failed in
+// a way that should not stop the chapter.
+function sayVerse(v,done){
+  const text=TEXT[v];
+  if(!text){done();return}
+  if(VOICE_BASE){
+    READ_AUDIO=new Audio(VOICE_BASE.replace(/\/$/,'')+'/'+v+VOICE_EXT);
+    READ_AUDIO.addEventListener('ended',done,{once:true});
+    READ_AUDIO.addEventListener('error',done,{once:true});
+    READ_AUDIO.play().catch(done);
+    return;
+  }
+  if(!('speechSynthesis' in window)){done();return}
+  const u=new SpeechSynthesisUtterance(verseLabel(v)+'. '+text);
+  const voice=pickVoice();
+  if(voice)u.voice=voice;
+  u.rate=0.95;u.pitch=1;
+  u.addEventListener('end',done);
+  u.addEventListener('error',done);
+  speechSynthesis.speak(u);
+}
+function readStop(){
+  READ_ON=false;READ_AT=null;
+  if(READ_AUDIO){READ_AUDIO.pause();READ_AUDIO=null}
+  if('speechSynthesis' in window)speechSynthesis.cancel();
+  sayButton();
+}
+// Reading on through the chapter rather than stopping at one verse, because a verse
+// on its own is a quotation and the chapter is what it was taken from. The selection
+// moves with the voice, so the drawing follows what is being read.
+function readFrom(v){
+  READ_ON=true;READ_AT=v;sayButton();
+  const step=()=>{
+    if(!READ_ON||READ_AT===null)return;
+    const at=READ_AT;
+    state.lockedVerse=at;state.locked=CHAPTER_OF_VERSE[at];
+    if(state.view==='star')state.hoverVerse=at;
+    paint();describe();
+    sayVerse(at,()=>{
+      if(!READ_ON)return;
+      const next=at+1;
+      // Stop at the end of the chapter: carrying on into the next book unasked is the
+      // kind of helpfulness nobody wants from a thing that is reading aloud.
+      if(next>=VCOUNT||CHAPTER_OF_VERSE[next]!==CHAPTER_OF_VERSE[at]){readStop();return}
+      READ_AT=next;step();
+    });
+  };
+  step();
+}
+function sayButton(){
+  const b=document.getElementById('sayBtn');
+  if(!b)return;
+  const verse=readableVerse();
+  b.hidden=verse===null||!('speechSynthesis' in window)&&!VOICE_BASE;
+  b.textContent=READ_ON?'Stop':'Read aloud';
+  b.title=READ_ON?'Stop reading'
+    :verse===null?'':'Read '+verseLabel(verse)+' and on to the end of the chapter';
+}
+// Which verse the panel is showing, where it is showing one at all. The arc and the
+// circle hold a chapter and describe a set of links, so there is nothing to read.
+function readableVerse(){
+  if(state.view!=='strip'&&state.view!=='star')return null;
+  if(state.lockedVerse!=null)return state.lockedVerse;
+  if(state.hoverVerse!=null)return state.hoverVerse;
+  if(state.view==='star')return state.star;
+  return null;
+}
+
 function describe(){
   const focus=state.locked!==null?state.locked:state.hover;
   const eyebrow=document.getElementById('p-eyebrow'),title=document.getElementById('p-title'),
         sub=document.getElementById('p-sub'),list=document.getElementById('p-list');
   list.innerHTML='';
   sub.classList.remove('aside');
+  sayButton();
   const vsEl=document.getElementById('p-verse');
   if(vsEl&&state.view!=='star'&&state.view!=='strip'){vsEl.hidden=true;vsEl.textContent=''}
   if(state.view==='star')return describeStar(eyebrow,title,sub,list);
@@ -4049,6 +4156,7 @@ function carryHold(to){
   }
 }
 document.querySelectorAll('.views button').forEach(b=>b.addEventListener('click',()=>{
+  if(READ_ON)readStop();
   carryHold(b.dataset.view);
   state.view=b.dataset.view;
   document.querySelectorAll('.views button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
@@ -4064,6 +4172,14 @@ document.getElementById('sfQuery').addEventListener('change',e=>{
   // reading a second answer off an arrangement you have already got your bearings in.
   state.sfQuery=e.target.value;paint();legend();caption();describe();
 });
+document.getElementById('sayBtn').addEventListener('click',()=>{
+  if(READ_ON){readStop();return}
+  const v=readableVerse();
+  if(v!=null)readFrom(v);
+});
+// Anything that changes what the panel is about stops the voice: it would otherwise
+// go on reading a verse that is no longer on the screen.
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&READ_ON)readStop()});
 document.getElementById('sfBack').addEventListener('click',()=>starGo(-1));
 document.getElementById('sfFwd').addEventListener('click',()=>starGo(1));
 document.getElementById('sfDrift').addEventListener('change',e=>{
