@@ -154,7 +154,10 @@ canvas:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
 /* The verse itself, which is the thing on the page most worth reading, set like the
    text it is rather than tucked into the grey line that measures it. */
 .verse-say{font-family:var(--serif);font-size:14.5px;line-height:1.62;color:var(--ink);
-  margin:0 0 14px;padding-left:11px;border-left:2px solid var(--line)}
+  margin:0 0 7px;padding-left:11px;border-left:2px solid var(--line)}
+/* The measurements, under the verse rather than in front of it, and set apart from it
+   by brackets and a slope: a remark about the text, never a clause of it. */
+.panel .sub.aside{font-style:italic;padding-left:11px;margin-bottom:14px}
 .links{list-style:none;margin:0;padding:0;max-height:430px;overflow:auto}
 .links li{display:block;border-top:1px solid var(--line);font-size:12px}
 .link-head{display:flex;align-items:baseline;gap:9px;padding:7px 0;cursor:pointer}
@@ -835,8 +838,8 @@ root.innerHTML=`
       </div>
       <p class="eyebrow" id="p-eyebrow"></p>
       <h2 id="p-title"></h2>
-      <p class="sub" id="p-sub"></p>
       <p class="verse-say" id="p-verse" hidden></p>
+      <p class="sub" id="p-sub"></p>
       <ul class="links" id="p-list"></ul>
       <div class="legend" id="legend"></div>
     </aside>
@@ -2007,7 +2010,8 @@ function describeStar(eyebrow,title,sub,list){
       default:return '';
     }
   })();
-  sub.textContent=reading?reading+'.':'';
+  sub.textContent=reading?'('+reading+')':'';
+  sub.classList.add('aside');
   const vs=document.getElementById('p-verse');
   if(vs){vs.textContent=TEXT[picked]||'';vs.hidden=!TEXT[picked]}
   // Making a star the new centre is the one thing that redraws the field, so it is a
@@ -2927,7 +2931,11 @@ function describeStrip(eyebrow,title,sub,list){
   }
   const bd=breadth()[v];
   const wide=bd===0?'no other book points here':fmt(bd)+' book'+(bd===1?'':'s')+' point here';
-  sub.textContent=(read?read+'. ':'')+(state.query==='breadth'?'':wide+'. ')+(TEXT[v]||'');
+  const says=[read,state.query==='breadth'?'':wide].filter(Boolean).join(' \u00b7 ');
+  sub.textContent=says?'('+says+')':'';
+  sub.classList.add('aside');
+  const vs=document.getElementById('p-verse');
+  if(vs){vs.textContent=TEXT[v]||'';vs.hidden=!TEXT[v]}
   // A number nobody can check is not an answer, so the two vocabulary questions show
   // their working: which words these are, and what each of them is worth.
   if(state.query==='rare'||state.query==='similar'){
@@ -3340,8 +3348,9 @@ function describe(){
   const eyebrow=document.getElementById('p-eyebrow'),title=document.getElementById('p-title'),
         sub=document.getElementById('p-sub'),list=document.getElementById('p-list');
   list.innerHTML='';
+  sub.classList.remove('aside');
   const vsEl=document.getElementById('p-verse');
-  if(vsEl&&state.view!=='star'){vsEl.hidden=true;vsEl.textContent=''}
+  if(vsEl&&state.view!=='star'&&state.view!=='strip'){vsEl.hidden=true;vsEl.textContent=''}
   if(state.view==='star')return describeStar(eyebrow,title,sub,list);
   if(state.view==='strip')return describeStrip(eyebrow,title,sub,list);
   if(focus===null||focus===undefined){
